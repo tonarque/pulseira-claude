@@ -53,9 +53,9 @@
     <string name="avisos_ligados">Avisos ligados</string>
     <string name="avisos_ligados_texto">É assim que um aviso vai aparecer.</string>
     <string name="aviso_batimento">Batimentos altos com poucos passos</string>
-    <string name="aviso_batimento_texto">Média de %1$d bpm entre %2$s e %3$s, em %4$d medidas, com quase nenhum passo. Café, calor, estresse, febre, remédios ou esforço sem caminhar podem causar isso. Descanse 10 minutos e meça de novo. Se passar de 100 em repouso outras vezes, marque uma consulta. Com dor no peito, falta de ar ou desmaio, ligue 192.</string>
+    <string name="aviso_batimento_texto">Média de %1$d bpm entre %2$s e %3$s, com quase nenhum passo (total de medidas: %4$d). Café, calor, estresse, febre, remédios ou esforço sem caminhar podem causar isso. Descanse 10 minutos e meça de novo. Se passar de 100 em repouso outras vezes, marque uma consulta. Com dor no peito, falta de ar ou desmaio, ligue 192.</string>
     <string name="aviso_oxigenio">Oxigênio baixo em leituras seguidas</string>
-    <string name="aviso_oxigenio_texto">Chegou a %1$d%% em %2$d leituras seguidas, entre %3$s e %4$s. Pulseira frouxa, frio, braço apertado e altitude atrapalham a medida. Ajuste a pulseira e meça de novo, parado. Se continuar em 92%% ou menos, procure atendimento médico hoje. Com falta de ar, lábios arroxeados ou confusão, ligue 192.</string>
+    <string name="aviso_oxigenio_texto">Chegou a %1$d%% entre %3$s e %4$s (total de leituras baixas seguidas: %2$d). Pulseira frouxa, frio, braço apertado e altitude atrapalham a medida. Ajuste a pulseira e meça de novo, parado. Se continuar em 92%% ou menos, procure atendimento médico hoje. Com falta de ar, lábios arroxeados ou confusão, ligue 192.</string>
     <string name="aviso_sono">Batimentos do sono acima do seu normal</string>
     <string name="aviso_sono_texto">Média de %1$d bpm nas últimas 3 noites. Seu normal é perto de %2$d. Infecção, álcool, estresse, treino pesado e noites quentes são causas comuns. Se continuar ou houver sintomas, procure um médico.</string>
 </resources>
