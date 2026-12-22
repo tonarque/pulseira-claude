@@ -1,6 +1,9 @@
 name: Gerar APK
 on:
   push:
+    branches: ["**"]
+    tags: ["v*"]
+    paths-ignore: ["servidor/**", "**.md", ".github/workflows/servidor.yml"]
   pull_request:
   workflow_dispatch:
 permissions:

@@ -6,8 +6,8 @@ App Android gratuito e de código aberto que lê os dados da sua pulseira no Con
 
 ## Etapas
 
-- [ ] **1. Leitura:** mostrar o que a pulseira realmente entrega (código escrito, falta testar no celular)
-- [ ] **2. Servidor pessoal e conector do Claude**
+- [x] **1. Leitura:** mostrar o que a pulseira realmente entrega
+- [ ] **2. Servidor pessoal e conector do Claude** ([servidor](servidor/README.md) escrito; falta o app enviar os dados)
 - [ ] **3. Perfil, alertas e relatório para o médico**
 
 ## O que a etapa 1 faz

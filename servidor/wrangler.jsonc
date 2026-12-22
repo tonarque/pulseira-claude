@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pulseira-claude",
+  "main": "src/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Sem registro de acessos: as URLs de login carregam codigos temporarios.
+  "observability": { "enabled": false },
+  // O banco e criado sozinho na primeira publicacao, sem ID para copiar.
+  "durable_objects": { "bindings": [{ "name": "COFRE", "class_name": "Cofre" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Cofre"] }]
+}

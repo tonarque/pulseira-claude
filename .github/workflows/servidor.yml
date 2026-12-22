@@ -1,0 +1,24 @@
+name: Testar servidor
+on:
+  push:
+    paths: ["servidor/**", ".github/workflows/servidor.yml"]
+  pull_request:
+    paths: ["servidor/**", ".github/workflows/servidor.yml"]
+permissions:
+  contents: read
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: servidor
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
