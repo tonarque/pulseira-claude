@@ -23,8 +23,8 @@ Ela ainda não tem acesso à internet, não guarda dados e não emite alertas. D
 Requer Android 10 ou superior com o Conexão Saúde.
 
 1. Na pulseira: sincronize com o Mi Fitness e ligue o Mi Fitness ao Conexão Saúde.
-2. No GitHub: abra **Actions**, a execução mais recente de **Gerar APK** e baixe **pulseira-claude-apk** (é preciso estar logado).
-3. Descompacte e abra `app-debug.apk` no celular.
+2. No GitHub: abra **Actions**, a execução mais recente de **Gerar APK** e baixe **pulseira-claude.apk** (é preciso estar logado).
+3. Abra o arquivo no celular.
 4. No app: toque em **Autorizar leitura**.
 
 Cada APK gerado usa uma assinatura de teste diferente. Para atualizar, desinstale a versão anterior. Nada se perde, pois o app não guarda dados.

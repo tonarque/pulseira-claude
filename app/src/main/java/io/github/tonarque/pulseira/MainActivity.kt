@@ -1,6 +1,7 @@
 package io.github.tonarque.pulseira
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
@@ -13,9 +14,21 @@ import androidx.lifecycle.lifecycleScope
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 private const val DIAS = 14L
+private const val LEITURAS_SIMULTANEAS = 4
+
+/** Lê vários itens ao mesmo tempo, mantendo a ordem e sem sobrecarregar o Conexão Saúde. */
+private suspend fun <A, B> Iterable<A>.emParalelo(ler: suspend (A) -> B): List<B> = coroutineScope {
+    val vagas = Semaphore(LEITURAS_SIMULTANEAS)
+    map { async { vagas.withPermit { ler(it) } } }.awaitAll()
+}
 
 class MainActivity : ComponentActivity() {
     private lateinit var tela: TextView
@@ -28,6 +41,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Esconde os dados de saude na lista de apps recentes.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         montarTela()
         if (HealthConnectClient.getSdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) {
             tela.text = "O Conexão Saúde não está disponível ou precisa ser atualizado neste celular."
@@ -80,8 +95,8 @@ class MainActivity : ComponentActivity() {
                 }
                 tela.text = "Lendo os dados..."
                 val hoje = LocalDate.now()
-                val dias = (0 until DIAS).map { leitor.dia(hoje.minusDays(it), autorizadas) }
-                val tipos = TIPOS.map { leitor.descrever(it, autorizadas) }
+                val dias = (0 until DIAS).emParalelo { leitor.dia(hoje.minusDays(it), autorizadas) }
+                val tipos = TIPOS.emParalelo { leitor.descrever(it, autorizadas) }
                 tela.text = Resumo.texto(dias, tipos)
                 compartilhar.isEnabled = true
             } catch (e: CancellationException) {

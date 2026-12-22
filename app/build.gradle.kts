@@ -10,8 +10,23 @@ android {
         applicationId = "io.github.tonarque.pulseira"
         minSdk = 29
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
+    }
+    buildTypes {
+        release {
+            // Versao otimizada (R8) e nao depuravel. A chave de teste muda a cada APK gerado.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    lint {
+        warningsAsErrors = true
+        textReport = true
+        // Avisos de "existe versao mais nova" nao sao defeitos e quebrariam a compilacao sozinhos.
+        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -22,7 +37,7 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-        freeCompilerArgs.add("-opt-in=androidx.health.connect.client.feature.ExperimentalFeatureAvailabilityApi")
+        allWarningsAsErrors.set(true)
     }
 }
 
