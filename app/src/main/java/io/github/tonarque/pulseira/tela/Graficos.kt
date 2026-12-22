@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.tonarque.pulseira.Leitura
@@ -44,6 +46,9 @@ import io.github.tonarque.pulseira.Sono
 import io.github.tonarque.pulseira.TipoEtapa
 import java.time.Duration
 import java.time.Instant
+
+/** Largura fixa da escala, para os rótulos de baixo ficarem alinhados com as barras. */
+private val EIXO = 52.dp
 
 /** Vai de 0 a 1 quando os dados mudam. Respeita quem desligou as animações no Android. */
 @Composable
@@ -105,6 +110,16 @@ private fun trilha(l: List<Leitura>, inicio: Instant, fim: Instant, escala: Esca
     }
 }
 
+/** Separa onde a pulseira ficou sem medir. */
+private fun trechos(l: List<Leitura>): List<List<Leitura>> {
+    val partes = mutableListOf<MutableList<Leitura>>()
+    for (m in l) {
+        val ultimo = partes.lastOrNull()
+        if (ultimo != null && Duration.between(ultimo.last().quando, m.quando) <= FALHA) ultimo += m else partes += mutableListOf(m)
+    }
+    return partes
+}
+
 /** Barras animadas. Toque em uma para ver o valor. */
 @Composable
 fun GraficoBarras(
@@ -155,7 +170,7 @@ fun GraficoBarras(
                 }
             }
         }
-        Rotulos(rotulos)
+        Rotulos(rotulos, centrados = rotulos.size == barras.size)
     }
 }
 
@@ -171,6 +186,16 @@ fun GraficoDoDia(leituras: List<Leitura>, inicio: Instant, escala: Escala, cor: 
                 linhasDeFundo(fraco)
                 val fim = inicio + Duration.ofDays(1)
                 clipRect(right = size.width * avanco) {
+                    if (!pontos) trechos(leituras).filter { it.size > 1 }.forEach { t ->
+                        val x0 = Duration.between(inicio, t.first().quando).toMillis() / 86_400_000f * size.width
+                        val x1 = Duration.between(inicio, t.last().quando).toMillis() / 86_400_000f * size.width
+                        val area = trilha(t, inicio, fim, escala, size).apply {
+                            lineTo(x1, size.height)
+                            lineTo(x0, size.height)
+                            close()
+                        }
+                        drawPath(area, Brush.verticalGradient(listOf(cor.copy(alpha = 0.35f), cor.copy(alpha = 0.02f))))
+                    }
                     if (!pontos) drawPath(trilha(leituras, inicio, fim, escala, size), cor, style = Stroke(2.2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                     leituras.forEachIndexed { i, m ->
                         val x = Duration.between(inicio, m.quando).toMillis() / 86_400_000f * size.width
@@ -182,7 +207,6 @@ fun GraficoDoDia(leituras: List<Leitura>, inicio: Instant, escala: Escala, cor: 
                             val longeAntes = i == 0 || Duration.between(leituras[i - 1].quando, m.quando) > FALHA
                             val longeDepois = i == leituras.lastIndex || Duration.between(m.quando, leituras[i + 1].quando) > FALHA
                             if (longeAntes && longeDepois) drawCircle(cor, 2.6.dp.toPx(), Offset(x, y))
-                            drawLine(Brush.verticalGradient(listOf(cor.copy(alpha = 0.16f), Color.Transparent), y, size.height), Offset(x, y), Offset(x, size.height), 2.dp.toPx())
                         }
                     }
                 }
@@ -224,7 +248,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.linhasDeFundo(cor: 
 private fun ComEixo(escala: Escala, eixo: (Double) -> String, grafico: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().height(180.dp)) {
         Box(Modifier.weight(1f)) { grafico() }
-        Column(Modifier.height(180.dp).padding(start = 8.dp), Arrangement.SpaceBetween) {
+        Column(Modifier.width(EIXO).height(180.dp).padding(start = 8.dp), Arrangement.SpaceBetween) {
             listOf(escala.teto, (escala.teto + escala.piso) / 2, escala.piso).forEach {
                 Text(eixo(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -233,8 +257,13 @@ private fun ComEixo(escala: Escala, eixo: (Double) -> String, grafico: @Composab
 }
 
 @Composable
-private fun Rotulos(rotulos: List<String>) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = 32.dp), Arrangement.SpaceBetween) {
-        rotulos.forEach { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+private fun Rotulos(rotulos: List<String>, centrados: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = EIXO), if (centrados) Arrangement.Start else Arrangement.SpaceBetween) {
+        rotulos.forEach {
+            Text(
+                it, if (centrados) Modifier.weight(1f) else Modifier, textAlign = if (centrados) TextAlign.Center else TextAlign.Start,
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+            )
+        }
     }
 }

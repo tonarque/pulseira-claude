@@ -8,6 +8,7 @@ import android.graphics.pdf.PdfDocument
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.graphics.withTranslation
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneId
@@ -136,10 +137,7 @@ class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, pr
     private fun texto(t: String, p: TextPaint) {
         val bloco = StaticLayout.Builder.obtain(t, 0, t.length, p, (LARGURA - 2 * MARGEM).toInt()).setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(2f, 1f).build()
         espaco(bloco.height.toFloat())
-        tela.save()
-        tela.translate(MARGEM, y)
-        bloco.draw(tela)
-        tela.restore()
+        tela.withTranslation(MARGEM, y) { bloco.draw(this) }
         y += bloco.height + 2
     }
 
