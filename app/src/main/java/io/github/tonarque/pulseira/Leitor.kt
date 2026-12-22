@@ -20,6 +20,8 @@ import kotlin.reflect.KClass
 import kotlinx.coroutines.CancellationException
 
 const val PERMISSAO_HISTORICO = "android.permission.health.READ_HEALTH_DATA_HISTORY"
+const val PERMISSAO_SEGUNDO_PLANO = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+private const val EMPATES = 20
 
 class Leitor(private val cliente: HealthConnectClient) {
     private val fuso = ZoneId.systemDefault()
@@ -27,10 +29,13 @@ class Leitor(private val cliente: HealthConnectClient) {
 
     fun permissoes(): Set<String> {
         val lista = TIPOS.map { HealthPermission.getReadPermission(it.classe) }.toMutableSet()
-        val historico = cliente.features.getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)
-        if (historico == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE) lista += PERMISSAO_HISTORICO
+        if (existe(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)) lista += PERMISSAO_HISTORICO
+        if (existe(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND)) lista += PERMISSAO_SEGUNDO_PLANO
         return lista
     }
+
+    private fun existe(recurso: Int) =
+        cliente.features.getFeatureStatus(recurso) == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE
 
     suspend fun autorizadas(): Set<String> = cliente.permissionController.getGrantedPermissions()
 
@@ -41,9 +46,9 @@ class Leitor(private val cliente: HealthConnectClient) {
     suspend fun <T : Record> descrever(tipo: Tipo<T>, autorizadas: Set<String>): String {
         if (!pode(tipo.classe, autorizadas)) return "${tipo.nome}: não autorizado"
         return try {
-            val ultimo = ponta(tipo.classe, maisAntigo = false)
+            val ultimo = ponta(tipo, maisAntigo = false)
                 ?: return "${tipo.nome}: nenhum dado recebido"
-            val primeiro = ponta(tipo.classe, maisAntigo = true) ?: ultimo
+            val primeiro = ponta(tipo, maisAntigo = true) ?: ultimo
             "${tipo.nome}: último ${tipo.valor(ultimo)} em ${formato.format(tipo.horario(ultimo))}, " +
                 "desde ${formato.format(tipo.horario(primeiro))} (${ultimo.metadata.dataOrigin.packageName})"
         } catch (e: CancellationException) {
@@ -53,15 +58,19 @@ class Leitor(private val cliente: HealthConnectClient) {
         }
     }
 
-    private suspend fun <T : Record> ponta(classe: KClass<T>, maisAntigo: Boolean): T? =
-        cliente.readRecords(
+    private suspend fun <T : Record> ponta(tipo: Tipo<T>, maisAntigo: Boolean): T? {
+        val registros = cliente.readRecords(
             ReadRecordsRequest(
-                recordType = classe,
+                recordType = tipo.classe,
                 timeRangeFilter = TimeRangeFilter.between(Instant.EPOCH, Instant.now()),
                 ascendingOrder = maisAntigo,
-                pageSize = 1,
+                pageSize = if (maisAntigo) 1 else EMPATES,
             )
-        ).records.firstOrNull()
+        ).records
+        // O mesmo sono pode chegar parcial e depois completo, com o mesmo inicio. Vale o mais novo.
+        return if (maisAntigo) registros.firstOrNull()
+        else registros.maxWithOrNull(compareBy<T> { tipo.horario(it) }.thenBy { it.metadata.lastModifiedTime })
+    }
 
     /** Totais do dia. O agregado do Conexão Saúde evita somar em dobro celular e pulseira. */
     suspend fun dia(data: LocalDate, autorizadas: Set<String>): Dia {

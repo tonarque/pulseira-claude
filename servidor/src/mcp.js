@@ -4,7 +4,7 @@ import { json } from "./http.js";
 const VERSOES = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const INSTRUCOES = `Dados de saúde da pulseira do próprio usuário, lidos do Conexão Saúde. Somente leitura.
 Comece por situacao_dados para saber o que existe e quando foi a última sincronização. Valor nulo ou ausente significa sem dado, não zero.
-Para passos por dia use resumo_diario, que não conta em dobro celular e pulseira.
+Para passos ou sono por dia use resumo_diario, que não conta em dobro celular e pulseira nem registros de sono repetidos.
 São medidas de pulseira, sujeitas a erro, e não servem para diagnóstico. Compare com o padrão da própria pessoa, trate leituras isoladas com cautela e recomende um médico quando algo persistir ou houver sintomas.`;
 
 const data = (d) => ({ type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$", description: d });

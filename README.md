@@ -7,16 +7,18 @@ App Android gratuito e de código aberto que lê os dados da sua pulseira no Con
 ## Etapas
 
 - [x] **1. Leitura:** mostrar o que a pulseira realmente entrega
-- [ ] **2. Servidor pessoal e conector do Claude** ([servidor](servidor/README.md) escrito; falta o app enviar os dados)
+- [ ] **2. Servidor pessoal e conector do Claude** ([servidor](servidor/README.md) no ar e app enviando os dados; em teste)
 - [ ] **3. Perfil, alertas e relatório para o médico**
 
-## O que a etapa 1 faz
+## O que o app faz hoje
 
 - Resume os últimos 14 dias: passos, batimentos, oxigênio e sono
 - Mostra, para cada um dos 22 tipos de dados, o primeiro registro, o último e o app de origem
 - Compartilha o resumo em texto quando você toca no botão
+- Envia os dados ao **seu** [servidor](servidor/README.md), se você conectar um, mais ou menos de hora em hora
+- Apaga os dados do servidor e desconecta quando você quiser
 
-Ela ainda não tem acesso à internet, não guarda dados e não emite alertas. Dados de ciclo menstrual não são lidos.
+Ele guarda só a chave de acesso ao servidor, cifrada pelo Android. Ainda não emite alertas. Dados de ciclo menstrual não são lidos.
 
 ## Instalar
 
@@ -27,7 +29,7 @@ Requer Android 10 ou superior com o Conexão Saúde.
 3. Abra o arquivo no celular.
 4. No app: toque em **Autorizar leitura**.
 
-Cada APK gerado usa uma assinatura de teste diferente. Para atualizar, desinstale a versão anterior. Nada se perde, pois o app não guarda dados.
+Cada APK gerado usa uma assinatura de teste diferente. Para atualizar, desinstale a versão anterior. Os dados no servidor continuam lá; basta conectar de novo com a senha.
 
 ## Licença
 

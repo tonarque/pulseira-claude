@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulseira Claude</string>
-    <string name="privacidade">Este app lê os dados de saúde que você autorizar no Conexão Saúde e os mostra na tela.\n\nEle não tem permissão de acesso à internet, não guarda cópia dos dados e não altera nada no Conexão Saúde.\n\nOs dados só saem do app se você tocar em \"Compartilhar resumo\" e escolher o destino.\n\nEste app não é um dispositivo médico e não faz diagnóstico.</string>
+    <string name="privacidade">Este app lê os dados de saúde que você autorizar no Conexão Saúde e os mostra na tela. Ele não altera nada no Conexão Saúde.\n\nSe você conectar um servidor, o app envia esses dados para o endereço que você digitou, pela internet e com criptografia, mais ou menos de hora em hora. O servidor é seu: ninguém ligado a este projeto recebe os dados.\n\nQuando você conecta esse servidor ao Claude, o que ele consultar também passa pela Anthropic.\n\nPara parar, toque em \"Apagar dados e desconectar\". Isso apaga as medidas guardadas no servidor.\n\nSem servidor, os dados só saem do app se você tocar em \"Compartilhar resumo\".\n\nEste app não é um dispositivo médico e não faz diagnóstico.</string>
     <string name="autorizar">Autorizar leitura</string>
     <string name="atualizar">Atualizar</string>
     <string name="compartilhar">Compartilhar resumo</string>
@@ -9,4 +9,29 @@
     <string name="sem_autorizacao">Toque em \"Autorizar leitura\" e escolha os dados que o app pode ver.</string>
     <string name="lendo">Lendo os dados…</string>
     <string name="erro_leitura">Não foi possível ler os dados: %1$s</string>
+    <string name="servidor_titulo">Seu servidor</string>
+    <string name="servidor_endereco">Endereço do servidor (https://…workers.dev)</string>
+    <string name="servidor_senha">Senha do servidor</string>
+    <string name="conectar">Conectar e enviar</string>
+    <string name="enviar_agora">Enviar agora</string>
+    <string name="desconectar">Apagar dados e desconectar</string>
+    <string name="desconectar_pergunta">Isto apaga todas as medidas guardadas no servidor e para os envios. Não dá para desfazer. Os dados no Conexão Saúde continuam no celular.</string>
+    <string name="so_desconectar">Só desconectar</string>
+    <string name="apagar">Apagar</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="privacidade_botao">Privacidade</string>
+    <string name="endereco_invalido">Confira o endereço. Ele precisa começar com https://</string>
+    <string name="senha_vazia">Digite a senha do servidor.</string>
+    <string name="autorize_antes">Toque em \"Autorizar leitura\" antes de conectar.</string>
+    <string name="conectando">Conectando…</string>
+    <string name="enviando">Enviando os dados…</string>
+    <string name="apagando">Apagando os dados do servidor…</string>
+    <string name="apagado">Dados apagados do servidor. O app está desconectado.</string>
+    <string name="desconectado">Conecte seu servidor para o Claude poder ler estes dados.</string>
+    <string name="conectado_em">Conectado a %1$s</string>
+    <string name="ultimo_envio">Último envio: %1$s</string>
+    <string name="nenhum_envio">Nenhum envio concluído ainda.</string>
+    <string name="ultimo_erro">Problema no último envio: %1$s</string>
+    <string name="sem_segundo_plano">Os envios só acontecem com o app aberto. Para enviar sozinho, toque em \"Autorizar leitura\" e permita o acesso em segundo plano.</string>
+    <string name="falhou">Não deu certo: %1$s</string>
 </resources>

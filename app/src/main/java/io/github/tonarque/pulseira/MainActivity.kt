@@ -1,17 +1,24 @@
 package io.github.tonarque.pulseira
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.text.InputType
+import android.view.View
 import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.core.view.isVisible
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
+import java.text.DateFormat
 import java.time.LocalDate
+import java.util.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -31,55 +38,183 @@ private suspend fun <A, B> Iterable<A>.emParalelo(ler: suspend (A) -> B): List<B
 }
 
 class MainActivity : ComponentActivity() {
+    private lateinit var ajustes: Ajustes
     private lateinit var tela: TextView
+    private lateinit var situacao: TextView
     private lateinit var compartilhar: Button
+    private lateinit var formulario: LinearLayout
+    private lateinit var conexao: LinearLayout
+    private lateinit var endereco: EditText
+    private lateinit var senha: EditText
     private var leitor: Leitor? = null
     private var leitura: Job? = null
+    private var servico: Job? = null
+    private var autorizadas: Set<String> = emptySet()
 
     private val pedirPermissao =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { atualizar() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ajustes = Ajustes(this)
         // Esconde os dados de saude na lista de apps recentes.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         montarTela()
         if (HealthConnectClient.getSdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) {
             tela.setText(R.string.indisponivel)
+            formulario.isVisible = false
+            conexao.isVisible = false
             return
         }
         leitor = Leitor(HealthConnectClient.getOrCreate(this))
+        if (ajustes.conectado) EnvioPeriodico.ligar(this)
         atualizar()
+        if (ajustes.conectado) enviar()
     }
 
     private fun montarTela() {
         val margem = (16 * resources.displayMetrics.density).toInt()
-        val coluna = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(margem, margem, margem, margem)
+        fun coluna() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun LinearLayout.botao(texto: Int, acao: () -> Unit) = Button(context).also {
+            it.setText(texto)
+            it.setOnClickListener { acao() }
+            addView(it)
         }
-        fun botao(texto: Int, acao: () -> Unit) = Button(this).apply {
-            setText(texto)
-            setOnClickListener { acao() }
-            coluna.addView(this)
+        fun LinearLayout.texto(tamanho: Float) = TextView(context).also {
+            it.textSize = tamanho
+            addView(it)
         }
-        coluna.addView(TextView(this).apply {
-            text = getString(R.string.app_name)
-            textSize = 24f
-        })
-        botao(R.string.autorizar) { leitor?.let { pedirPermissao.launch(it.permissoes()) } }
-        botao(R.string.atualizar) { atualizar() }
-        compartilhar = botao(R.string.compartilhar) { enviarResumo() }
+        fun LinearLayout.campo(dica: Int, tipo: Int) = EditText(context).also {
+            it.setHint(dica)
+            it.inputType = tipo
+            addView(it)
+        }
+
+        val raiz = coluna().apply { setPadding(margem, margem, margem, margem) }
+        raiz.texto(24f).setText(R.string.app_name)
+        raiz.botao(R.string.autorizar) { leitor?.let { pedirPermissao.launch(it.permissoes()) } }
+        raiz.botao(R.string.atualizar) { atualizar() }
+        compartilhar = raiz.botao(R.string.compartilhar) { enviarResumo() }
         compartilhar.isEnabled = false
-        tela = TextView(this).apply {
-            textSize = 16f
+
+        raiz.texto(20f).apply {
+            setText(R.string.servidor_titulo)
+            setPadding(0, margem, 0, 0)
+        }
+        situacao = raiz.texto(16f)
+        formulario = coluna().also { raiz.addView(it) }
+        endereco = formulario.campo(R.string.servidor_endereco, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
+        senha = formulario.campo(R.string.servidor_senha, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+        senha.setAutofillHints(View.AUTOFILL_HINT_PASSWORD)
+        formulario.botao(R.string.conectar) { conectar() }
+        conexao = coluna().also { raiz.addView(it) }
+        conexao.botao(R.string.enviar_agora) { enviar() }
+        conexao.botao(R.string.desconectar) { perguntarDesconectar() }
+        raiz.botao(R.string.privacidade_botao) { startActivity(Intent(this, PrivacidadeActivity::class.java)) }
+
+        tela = raiz.texto(16f).apply {
+            setPadding(0, margem, 0, 0)
             setTextIsSelectable(true)
         }
-        coluna.addView(tela)
         setContentView(ScrollView(this).apply {
             fitsSystemWindows = true
-            addView(coluna)
+            addView(raiz)
         })
+        mostrarSituacao()
+    }
+
+    private fun mostrarSituacao() {
+        val conectado = ajustes.conectado
+        formulario.isVisible = !conectado
+        conexao.isVisible = conectado
+        situacao.text = if (!conectado) getString(R.string.desconectado) else buildList {
+            add(getString(R.string.conectado_em, ajustes.endereco))
+            val quando = ajustes.ultimoEnvio
+            add(
+                if (quando == 0L) getString(R.string.nenhum_envio)
+                else getString(R.string.ultimo_envio, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(quando)))
+            )
+            ajustes.ultimoErro?.let { add(getString(R.string.ultimo_erro, it)) }
+            if (autorizadas.isNotEmpty() && PERMISSAO_SEGUNDO_PLANO !in autorizadas) add(getString(R.string.sem_segundo_plano))
+        }.joinToString("\n")
+    }
+
+    /** Uma tarefa de servidor por vez. O texto mostra o andamento e, se falhar, o motivo. */
+    private fun comServidor(andamento: Int, tarefa: suspend () -> Unit) {
+        if (servico?.isActive == true) return
+        situacao.setText(andamento)
+        servico = lifecycleScope.launch {
+            try {
+                tarefa()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                mostrarSituacao()
+                situacao.text = getString(R.string.falhou, e.message ?: e.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun conectar() {
+        val destino = Envio.endereco(endereco.text.toString())
+        val digitada = senha.text.toString().trim()
+        when {
+            destino == null -> situacao.setText(R.string.endereco_invalido)
+            digitada.isEmpty() -> situacao.setText(R.string.senha_vazia)
+            autorizadas.isEmpty() -> situacao.setText(R.string.autorize_antes)
+            else -> comServidor(R.string.conectando) {
+                ajustes.conectar(destino, Servidor(destino).parear(digitada))
+                senha.text.clear()
+                EnvioPeriodico.ligar(this)
+                mostrarSituacao()
+                situacao.setText(R.string.enviando)
+                sincronizar()
+            }
+        }
+    }
+
+    private fun enviar() = comServidor(R.string.enviando) { sincronizar() }
+
+    private suspend fun sincronizar() {
+        Sincronizador(this).sincronizar()
+        mostrarSituacao()
+    }
+
+    private fun perguntarDesconectar() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.desconectar)
+            .setMessage(R.string.desconectar_pergunta)
+            .setPositiveButton(R.string.apagar) { _, _ -> apagar() }
+            .setNeutralButton(R.string.so_desconectar) { _, _ ->
+                servico?.cancel()
+                desconectar()
+                mostrarSituacao()
+            }
+            .setNegativeButton(R.string.cancelar, null)
+            .show()
+    }
+
+    private fun apagar() {
+        servico?.cancel()
+        servico = null
+        comServidor(R.string.apagando) {
+            // Para os envios antes de apagar, para nada voltar logo depois.
+            EnvioPeriodico.desligar(this)
+            try {
+                Sincronizador(this).apagarDoServidor()
+            } catch (e: Exception) {
+                EnvioPeriodico.ligar(this)
+                throw e
+            }
+            desconectar()
+            mostrarSituacao()
+            situacao.setText(R.string.apagado)
+        }
+    }
+
+    private fun desconectar() {
+        EnvioPeriodico.desligar(this)
+        ajustes.desconectar()
     }
 
     private fun atualizar() {
@@ -88,7 +223,8 @@ class MainActivity : ComponentActivity() {
         compartilhar.isEnabled = false
         leitura = lifecycleScope.launch {
             try {
-                val autorizadas = leitor.autorizadas()
+                autorizadas = leitor.autorizadas()
+                if (servico?.isActive != true) mostrarSituacao()
                 if (autorizadas.isEmpty()) {
                     tela.setText(R.string.sem_autorizacao)
                     return@launch

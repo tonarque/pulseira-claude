@@ -14,7 +14,9 @@ data class Dia(
     val oxigenioMin: Double? = null,
     val oxigenioMedio: Double? = null,
     val sonoMinutos: Long? = null,
-)
+) {
+    val temDados get() = passos != null || bpmMedio != null || oxigenioMedio != null || sonoMinutos != null
+}
 
 object Resumo {
     private val formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy")
