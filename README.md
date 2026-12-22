@@ -23,7 +23,7 @@ Ela ainda não tem acesso à internet, não guarda dados e não emite alertas. D
 Requer Android 10 ou superior com o Conexão Saúde.
 
 1. Na pulseira: sincronize com o Mi Fitness e ligue o Mi Fitness ao Conexão Saúde.
-2. No GitHub: abra **Actions**, a execução mais recente de **Gerar APK** e baixe **pulseira-claude.apk** (é preciso estar logado).
+2. No navegador: abra [Releases](https://github.com/tonarque/pulseira-claude/releases) e baixe **pulseira-claude.apk** da versão mais recente.
 3. Abra o arquivo no celular.
 4. No app: toque em **Autorizar leitura**.
 
