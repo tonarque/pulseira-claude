@@ -14,6 +14,8 @@ data class Dia(
     val oxigenioMin: Double? = null,
     val oxigenioMedio: Double? = null,
     val sonoMinutos: Long? = null,
+    val distanciaMetros: Double? = null,
+    val caloriasAtivas: Double? = null,
 ) {
     val temDados get() = passos != null || bpmMedio != null || oxigenioMedio != null || sonoMinutos != null
 }
@@ -21,6 +23,10 @@ data class Dia(
 object Resumo {
     private val formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val ptBr = Locale.forLanguageTag("pt-BR")
+
+    fun numero(v: Double): String = String.format(ptBr, "%,.0f", v)
+
+    fun decimal(v: Double): String = String.format(ptBr, "%.1f", v)
 
     fun duracao(minutos: Long): String = "${minutos / 60}h%02d".format(minutos % 60)
 

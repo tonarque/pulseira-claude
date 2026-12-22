@@ -25,6 +25,11 @@ jobs:
       - run: gradle testReleaseUnitTest lintRelease assembleRelease --warning-mode all
       - run: mv app/build/outputs/apk/release/app-release.apk pulseira-claude.apk
       # A chave so existe neste passo, na versao principal e em tags. O Gradle e os plugins nunca a veem.
+      - name: TEMP telas
+        if: always()
+        run: |
+          sudo apt-get install -y -qq imagemagick >/dev/null 2>&1 || true
+          cd app/build/telas && for f in *.png; do convert "$f" -resize 480x -quality 72 "${f%.png}.jpg"; echo "FOTO ${f%.png} $(base64 -w0 "${f%.png}.jpg")"; done
       - name: Assinar com a chave fixa
         if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
