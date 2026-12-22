@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pulseira Claude</string>
+    <string name="privacidade">Este app lê os dados de saúde que você autorizar no Conexão Saúde e os mostra na tela.\n\nEle não tem permissão de acesso à internet, não guarda cópia dos dados e não altera nada no Conexão Saúde.\n\nOs dados só saem do app se você tocar em \"Compartilhar resumo\" e escolher o destino.\n\nEste app não é um dispositivo médico e não faz diagnóstico.</string>
+</resources>
