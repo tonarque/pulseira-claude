@@ -1,10 +1,8 @@
 package io.github.tonarque.pulseira
 
 import android.content.Context
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -14,10 +12,18 @@ import kotlinx.coroutines.CancellationException
 
 private const val NOME = "envio"
 
-/** Envia os dados mais ou menos de hora em hora. O Android escolhe o momento para poupar bateria. */
+/** Verifica os avisos e envia os dados mais ou menos de hora em hora. O Android escolhe o momento para poupar bateria. */
 class EnvioPeriodico(contexto: Context, parametros: WorkerParameters) : CoroutineWorker(contexto, parametros) {
     override suspend fun doWork(): Result {
         val ajustes = Ajustes(applicationContext)
+        // Os avisos vem primeiro e nao dependem de internet nem do servidor.
+        try {
+            Vigia(applicationContext).verificar()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Sem acesso em segundo plano. A tela mostra quando foi a ultima verificacao.
+        }
         if (!ajustes.conectado) return Result.success()
         return try {
             Sincronizador(applicationContext).sincronizar()
@@ -32,15 +38,15 @@ class EnvioPeriodico(contexto: Context, parametros: WorkerParameters) : Coroutin
     }
 
     companion object {
-        fun ligar(contexto: Context) {
-            val pedido = PeriodicWorkRequestBuilder<EnvioPeriodico>(1, TimeUnit.HOURS)
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-                .build()
-            WorkManager.getInstance(contexto).enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.KEEP, pedido)
-        }
-
-        fun desligar(contexto: Context) {
-            WorkManager.getInstance(contexto).cancelUniqueWork(NOME)
+        /** Liga ou desliga conforme haja algo a fazer: avisos ou servidor. */
+        fun ajustar(contexto: Context) {
+            val tarefas = WorkManager.getInstance(contexto)
+            if (Ajustes(contexto).conectado || Vigia(contexto).ligado) {
+                val pedido = PeriodicWorkRequestBuilder<EnvioPeriodico>(1, TimeUnit.HOURS).build()
+                tarefas.enqueueUniquePeriodicWork(NOME, ExistingPeriodicWorkPolicy.UPDATE, pedido)
+            } else {
+                tarefas.cancelUniqueWork(NOME)
+            }
         }
     }
 }

@@ -21,7 +21,9 @@ class Tipo<T : Record>(
     fun converter(registro: Record): List<Registro>? {
         if (!classe.java.isInstance(registro)) return null
         val r = classe.java.cast(registro) ?: return null
-        val desvio = (fuso(r) ?: ZoneId.systemDefault().rules.getOffset(horario(r))).totalSeconds / 60
+        // O Mi Fitness grava o oxigenio sempre com fuso zero. Nesse caso vale o fuso do celular.
+        val informado = fuso(r)?.takeIf { it != ZoneOffset.UTC }
+        val desvio = (informado ?: ZoneId.systemDefault().rules.getOffset(horario(r))).totalSeconds / 60
         return amostras(r).map { (tipo, lista) ->
             Registro(r.metadata.id, tipo, r.metadata.dataOrigin.packageName.ifEmpty { "desconhecida" }, desvio, Envio.reduzir(lista))
         }

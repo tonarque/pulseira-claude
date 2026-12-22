@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulseira Claude</string>
-    <string name="privacidade">Este app lê os dados de saúde que você autorizar no Conexão Saúde e os mostra na tela. Ele não altera nada no Conexão Saúde.\n\nSe você conectar um servidor, o app envia esses dados para o endereço que você digitou, pela internet e com criptografia, mais ou menos de hora em hora. O servidor é seu: ninguém ligado a este projeto recebe os dados.\n\nQuando você conecta esse servidor ao Claude, o que ele consultar também passa pela Anthropic.\n\nPara parar, toque em \"Apagar dados e desconectar\". Isso apaga as medidas guardadas no servidor.\n\nSem servidor, os dados só saem do app se você tocar em \"Compartilhar resumo\".\n\nEste app não é um dispositivo médico e não faz diagnóstico.</string>
+    <string name="privacidade">Este app lê os dados de saúde que você autorizar no Conexão Saúde e os mostra na tela. Ele não altera nada no Conexão Saúde.\n\nSe você conectar um servidor, o app envia esses dados para o endereço que você digitou, pela internet e com criptografia, mais ou menos de hora em hora. O servidor é seu: ninguém ligado a este projeto recebe os dados.\n\nQuando você conecta esse servidor ao Claude, o que ele consultar também passa pela Anthropic.\n\nPara parar, toque em \"Apagar dados e desconectar\". Isso apaga as medidas guardadas no servidor.\n\nSe você ligar os avisos, o app compara as medidas no próprio celular e guarda os últimos 10 avisos. Desligar apaga essa lista.\n\nSem servidor, os dados só saem do app se você tocar em \"Compartilhar resumo\".\n\nEste app não é um dispositivo médico e não faz diagnóstico.</string>
     <string name="autorizar">Autorizar leitura</string>
     <string name="atualizar">Atualizar</string>
     <string name="compartilhar">Compartilhar resumo</string>
@@ -34,4 +34,28 @@
     <string name="ultimo_erro">Problema no último envio: %1$s</string>
     <string name="sem_segundo_plano">Os envios só acontecem com o app aberto. Para enviar sozinho, toque em \"Autorizar leitura\" e permita o acesso em segundo plano.</string>
     <string name="falhou">Não deu certo: %1$s</string>
+    <string name="avisos_titulo">Avisos</string>
+    <string name="avisos_ligar">Ligar avisos</string>
+    <string name="avisos_desligar">Desligar e apagar avisos</string>
+    <string name="avisos_explicacao">Avisa quando batimentos ou oxigênio fogem do esperado várias vezes seguidas. Não faz diagnóstico.</string>
+    <string name="avisos_sem_permissao">Sem a permissão de notificações, o app não consegue avisar. Libere em Configurações, Aplicativos, Pulseira Claude, Notificações.</string>
+    <string name="avisos_aguardando">Primeira verificação em andamento…</string>
+    <string name="avisos_verificado">Última verificação: %1$s</string>
+    <string name="avisos_so_aberto">Por enquanto só verifica com o app aberto. Toque em \"Autorizar leitura\" e permita o acesso em segundo plano.</string>
+    <string name="avisos_nenhum">Nenhuma alteração detectada pelas regras. Isso não quer dizer que está tudo bem com a saúde.</string>
+    <string name="avisos_limite">Os avisos podem atrasar horas, porque dependem da sincronização da pulseira. Não servem para emergências: com dor no peito, falta de ar ou desmaio, ligue 192.</string>
+    <plurals name="avisos_noites">
+        <item quantity="one">Aprendendo seu normal durante o sono: falta %d noite.</item>
+        <item quantity="other">Aprendendo seu normal durante o sono: faltam %d noites.</item>
+    </plurals>
+    <string name="canal_avisos">Avisos de saúde</string>
+    <string name="aviso_discreto">Há um novo aviso para você ver</string>
+    <string name="avisos_ligados">Avisos ligados</string>
+    <string name="avisos_ligados_texto">É assim que um aviso vai aparecer.</string>
+    <string name="aviso_batimento">Batimentos altos com poucos passos</string>
+    <string name="aviso_batimento_texto">Média de %1$d bpm entre %2$s e %3$s, com quase nenhum passo (total de medidas: %4$d). Café, calor, estresse, febre, remédios ou esforço sem caminhar podem causar isso. Descanse 10 minutos e meça de novo. Se passar de 100 em repouso outras vezes, marque uma consulta. Com dor no peito, falta de ar ou desmaio, ligue 192.</string>
+    <string name="aviso_oxigenio">Oxigênio baixo em leituras seguidas</string>
+    <string name="aviso_oxigenio_texto">Chegou a %1$d%% entre %3$s e %4$s (total de leituras baixas seguidas: %2$d). Pulseira frouxa, frio, braço apertado e altitude atrapalham a medida. Ajuste a pulseira e meça de novo, parado. Se continuar em 92%% ou menos, procure atendimento médico hoje. Com falta de ar, lábios arroxeados ou confusão, ligue 192.</string>
+    <string name="aviso_sono">Batimentos do sono acima do seu normal</string>
+    <string name="aviso_sono_texto">Média de %1$d bpm nas últimas 3 noites. Seu normal é perto de %2$d. Infecção, álcool, estresse, treino pesado e noites quentes são causas comuns. Se continuar ou houver sintomas, procure um médico.</string>
 </resources>

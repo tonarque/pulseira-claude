@@ -7,8 +7,8 @@ App Android gratuito e de código aberto que lê os dados da sua pulseira no Con
 ## Etapas
 
 - [x] **1. Leitura:** mostrar o que a pulseira realmente entrega
-- [ ] **2. Servidor pessoal e conector do Claude** ([servidor](servidor/README.md) no ar e app enviando os dados; em teste)
-- [ ] **3. Perfil, alertas e relatório para o médico**
+- [x] **2. [Servidor pessoal](servidor/README.md) e conector do Claude**
+- [ ] **3. Avisos** (em teste), **perfil e relatório para o médico**
 
 ## O que o app faz hoje
 
@@ -18,7 +18,17 @@ App Android gratuito e de código aberto que lê os dados da sua pulseira no Con
 - Envia os dados ao **seu** [servidor](servidor/README.md), se você conectar um, mais ou menos de hora em hora
 - Apaga os dados do servidor e desconecta quando você quiser
 
-Ele guarda só a chave de acesso ao servidor, cifrada pelo Android. Ainda não emite alertas. Dados de ciclo menstrual não são lidos.
+Ele guarda a chave de acesso ao servidor, cifrada pelo Android, e os últimos 10 avisos, se você ligar os avisos.
+
+## Avisos
+
+Rodam no celular, sem internet. As regras estão em [Regras.kt](app/src/main/java/io/github/tonarque/pulseira/Regras.kt) e nenhuma identifica doença:
+
+- **Batimentos acima de 100 com quase nenhum passo:** 3 ou mais medidas em pelo menos 20 minutos, fora de caminhada ou exercício recente
+- **Oxigênio em 92% ou menos:** 3 leituras seguidas
+- **Batimentos do sono acima do normal da pessoa:** 3 noites seguidas, depois de 14 noites de comparação
+
+Dependem da sincronização da pulseira e podem atrasar horas. **Não servem para emergências.** Os limites foram escolhidos para este projeto e não passaram por validação clínica. Dados de ciclo menstrual não são lidos.
 
 ## Instalar
 
@@ -29,7 +39,11 @@ Requer Android 10 ou superior com o Conexão Saúde.
 3. Abra o arquivo no celular.
 4. No app: toque em **Autorizar leitura**.
 
-Cada APK gerado usa uma assinatura de teste diferente. Para atualizar, desinstale a versão anterior. Os dados no servidor continuam lá; basta conectar de novo com a senha.
+Se aparecer erro ao atualizar, desinstale a versão anterior e instale de novo. Os dados no servidor continuam lá; basta conectar de novo com a senha.
+
+### Assinatura do APK
+
+Para o Android aceitar atualizações por cima, crie no GitHub, em **Settings → Secrets and variables → Actions**, o segredo `ASSINATURA` com pelo menos 32 caracteres aleatórios. Guarde-o: a chave é recriada a partir dele. Sem ele, cada APK sai com uma assinatura de teste diferente.
 
 ## Licença
 

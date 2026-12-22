@@ -4,6 +4,7 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.HealthConnectFeatures
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.permission.HealthPermission
+import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.OxygenSaturationRecord
 import androidx.health.connect.client.records.Record
@@ -12,6 +13,7 @@ import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -22,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 const val PERMISSAO_HISTORICO = "android.permission.health.READ_HEALTH_DATA_HISTORY"
 const val PERMISSAO_SEGUNDO_PLANO = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
 private const val EMPATES = 20
+private val SONO_MINIMO: Duration = Duration.ofHours(3)
 
 class Leitor(private val cliente: HealthConnectClient) {
     private val fuso = ZoneId.systemDefault()
@@ -112,20 +115,55 @@ class Leitor(private val cliente: HealthConnectClient) {
         )
     }
 
-    private suspend fun oxigenio(inicio: Instant, fim: Instant): List<Double> {
-        val valores = mutableListOf<Double>()
+    private suspend fun oxigenio(inicio: Instant, fim: Instant) =
+        todos(OxygenSaturationRecord::class, inicio, fim).map { it.percentage.value }
+
+    private suspend fun <T : Record> todos(classe: KClass<T>, inicio: Instant, fim: Instant): List<T> {
+        val registros = mutableListOf<T>()
         var pagina: String? = null
         do {
-            val r = cliente.readRecords(
-                ReadRecordsRequest(
-                    recordType = OxygenSaturationRecord::class,
-                    timeRangeFilter = TimeRangeFilter.between(inicio, fim),
-                    pageToken = pagina,
-                )
-            )
-            r.records.forEach { valores += it.percentage.value }
+            val r = cliente.readRecords(ReadRecordsRequest(recordType = classe, timeRangeFilter = TimeRangeFilter.between(inicio, fim), pageToken = pagina))
+            registros += r.records
             pagina = r.pageToken
         } while (!pagina.isNullOrEmpty())
-        return valores
+        return registros
+    }
+
+    suspend fun batimentos(inicio: Instant, fim: Instant, autorizadas: Set<String>): List<Leitura> =
+        if (!pode(HeartRateRecord::class, autorizadas)) emptyList()
+        else todos(HeartRateRecord::class, inicio, fim).flatMap { r -> r.samples.map { Leitura(it.time, it.beatsPerMinute.toDouble()) } }
+            .filter { it.quando in inicio..fim }
+
+    suspend fun oxigenioEm(inicio: Instant, fim: Instant, autorizadas: Set<String>): List<Leitura> =
+        if (!pode(OxygenSaturationRecord::class, autorizadas)) emptyList()
+        else todos(OxygenSaturationRecord::class, inicio, fim).map { Leitura(it.time, it.percentage.value) }
+
+    /**
+     * Passos de cada meia hora. Vazio sem permissão de passos, porque sem eles não dá para saber
+     * se a pessoa estava parada.
+     */
+    suspend fun blocos(inicio: Instant, fim: Instant, autorizadas: Set<String>): List<Bloco> {
+        if (!pode(StepsRecord::class, autorizadas)) return emptyList()
+        val meia = Regras.BLOCO.toMillis()
+        val primeiro = Instant.ofEpochMilli(inicio.toEpochMilli() / meia * meia)
+        val exercicios = if (pode(ExerciseSessionRecord::class, autorizadas)) todos(ExerciseSessionRecord::class, primeiro, fim) else emptyList()
+        return generateSequence(primeiro) { it + Regras.BLOCO }.takeWhile { it < fim }.toList().map { b ->
+            val ate = b + Regras.BLOCO
+            val passos = cliente.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), TimeRangeFilter.between(b, ate)))[StepsRecord.COUNT_TOTAL]
+            Bloco(b, passos, exercicios.any { it.startTime < ate && it.endTime > b })
+        }
+    }
+
+    /** Média de batimentos do maior sono de cada dia, com pelo menos 3 horas. */
+    suspend fun noites(hoje: LocalDate, dias: Long, autorizadas: Set<String>): List<Noite> {
+        if (!pode(SleepSessionRecord::class, autorizadas) || !pode(HeartRateRecord::class, autorizadas)) return emptyList()
+        val sonos = todos(SleepSessionRecord::class, hoje.minusDays(dias).atStartOfDay(fuso).toInstant(), Instant.now())
+        return sonos.filter { Duration.between(it.startTime, it.endTime) >= SONO_MINIMO }
+            .groupBy { it.endTime.atZone(fuso).toLocalDate() }
+            .mapNotNull { (dia, doDia) ->
+                val maior = doDia.maxBy { Duration.between(it.startTime, it.endTime) }
+                val media = cliente.aggregate(AggregateRequest(setOf(HeartRateRecord.BPM_AVG), TimeRangeFilter.between(maior.startTime, maior.endTime)))[HeartRateRecord.BPM_AVG]
+                media?.let { Noite(dia, it.toDouble()) }
+            }
     }
 }
