@@ -2,12 +2,11 @@ package io.github.tonarque.pulseira.tela
 
 import android.content.ComponentName
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.activity.ComponentActivity
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import io.github.tonarque.pulseira.*
@@ -40,7 +39,7 @@ class TelasTest {
     }
 
     @get:Rule(order = 1)
-    val regra = createComposeRule()
+    val regra = createAndroidComposeRule<ComponentActivity>()
 
     private val hoje = LocalDate.now()
     private val zero = hoje.atStartOfDay(ZoneId.systemDefault()).toInstant()
@@ -83,8 +82,14 @@ class TelasTest {
         regra.waitForIdle()
         antes()
         regra.waitForIdle()
-        val arquivo = File("build/telas/$nome.png").apply { parentFile!!.mkdirs() }
-        arquivo.outputStream().use { regra.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val tela = regra.activity.window.decorView
+        regra.runOnUiThread { guardar(nome, tela.width, tela.height, tela::draw) }
+    }
+
+    private fun guardar(nome: String, largura: Int, altura: Int, desenhar: (Canvas) -> Unit) {
+        val imagem = Bitmap.createBitmap(largura, altura, Bitmap.Config.ARGB_8888)
+        desenhar(Canvas(imagem))
+        File("build/telas/$nome.png").apply { parentFile!!.mkdirs() }.outputStream().use { imagem.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     @Test fun hoje() = foto("1-hoje", estado.copy(avisos = EstadoAvisos(true)))
@@ -103,10 +108,15 @@ class TelasTest {
     @Test fun quaseSemDados() = foto("c-relatorio-1-dia", estado.copy(dias = estado.dias.map { if (it.data == hoje) it else Dia(it.data) }), aba = Aba.RELATORIOS)
     @Test fun vazio() = foto("d-vazio", Estado(carregando = false))
 
-    @Test fun pdf() {
-        val arquivo = File("build/telas/relatorio.pdf").apply { parentFile!!.mkdirs() }
-        Relatorio(estado.dias, estado.avisos.lista, hoje, 30).gravar(arquivo)
-        assert(arquivo.length() > 0)
-        Relatorio(emptyList(), emptyList(), hoje, 7).gravar(arquivo)
+    /** O Robolectric não cria PDF, então as mesmas páginas são desenhadas em imagens. */
+    private inner class FolhasImagem(private val nome: String) : Folhas {
+        private val paginas = mutableListOf<Bitmap>()
+        override fun nova(numero: Int) = Canvas(Bitmap.createBitmap(LARGURA, ALTURA, Bitmap.Config.ARGB_8888).also { paginas += it }).apply { drawColor(Color.WHITE) }
+        override fun fechar() = paginas.forEachIndexed { i, p -> guardar("$nome-${i + 1}", LARGURA, ALTURA) { it.drawBitmap(p, 0f, 0f, null) } }
+    }
+
+    @Test fun relatorioParaOMedico() {
+        Relatorio(estado.dias, estado.avisos.lista, hoje, 30).desenhar(FolhasImagem("e-pdf"))
+        Relatorio(emptyList(), emptyList(), hoje, 7).desenhar(FolhasImagem("f-pdf-vazio"))
     }
 }

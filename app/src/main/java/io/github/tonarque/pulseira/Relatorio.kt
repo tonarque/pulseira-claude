@@ -13,18 +13,40 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-private const val LARGURA = 595
-private const val ALTURA = 842
+const val LARGURA = 595
+const val ALTURA = 842
+
+/** Onde o relatório é desenhado. */
+interface Folhas {
+    fun nova(numero: Int): Canvas
+    fun fechar()
+}
+
+private class FolhasPdf(private val arquivo: File) : Folhas {
+    private val pdf = PdfDocument()
+    private var aberta: PdfDocument.Page? = null
+
+    override fun nova(numero: Int): Canvas {
+        aberta?.let(pdf::finishPage)
+        return pdf.startPage(PdfDocument.PageInfo.Builder(LARGURA, ALTURA, numero).create()).also { aberta = it }.canvas
+    }
+
+    override fun fechar() {
+        aberta?.let(pdf::finishPage)
+        arquivo.outputStream().use(pdf::writeTo)
+        pdf.close()
+    }
+}
+
 private const val MARGEM = 40f
 
 /** Relatório em PDF, em papel A4, para levar à consulta. */
 class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, private val ate: LocalDate, private val quantos: Int) {
     private val data = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val dataCurta = DateTimeFormatter.ofPattern("dd/MM")
-    private val pdf = PdfDocument()
+    private lateinit var folhas: Folhas
+    private lateinit var tela: Canvas
     private var numero = 0
-    private lateinit var pagina: PdfDocument.Page
-    private val tela: Canvas get() = pagina.canvas
     private var y = MARGEM
 
     private fun tinta(tamanho: Float, cor: Int = Color.rgb(30, 34, 40), forte: Boolean = false) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -35,7 +57,10 @@ class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, pr
 
     private val cinza = Color.rgb(95, 102, 112)
 
-    fun gravar(arquivo: File) {
+    fun gravar(arquivo: File) = desenhar(FolhasPdf(arquivo))
+
+    fun desenhar(destino: Folhas) {
+        folhas = destino
         val inicio = ate.minusDays(quantos - 1L)
         val periodo = dias.filter { it.data in inicio..ate }
         novaPagina()
@@ -94,15 +119,12 @@ class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, pr
                 colunas.map { it.second }, tinta(10f),
             )
         }
-        pdf.finishPage(pagina)
-        arquivo.outputStream().use(pdf::writeTo)
-        pdf.close()
+        folhas.fechar()
     }
 
     private fun novaPagina() {
-        if (numero > 0) pdf.finishPage(pagina)
         numero++
-        pagina = pdf.startPage(PdfDocument.PageInfo.Builder(LARGURA, ALTURA, numero).create())
+        tela = folhas.nova(numero)
         y = MARGEM
         tela.drawText("Pulseira Claude  ·  página $numero", MARGEM, ALTURA - 20f, tinta(9f, cinza))
     }
