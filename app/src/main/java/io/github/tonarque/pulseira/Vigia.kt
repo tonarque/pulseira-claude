@@ -17,38 +17,33 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.json.JSONArray
+import org.json.JSONObject
 
-private const val CANAL = "avisos"
-private const val GUARDADOS = 10
-private const val SEPARADOR = "\u001E"
+private const val CANAL = "medico"
+private const val CANAL_ANTIGO = "avisos"
+private const val GUARDADOS = 20
 private const val DIAS_DE_SONO = 35L
-private const val CASO_BATIMENTO = "batimento"
-private const val CASO_OXIGENIO = "oxigenio"
-private const val CASO_SONO = "sono"
-private val JANELA: Duration = Duration.ofHours(24)
-private val DESCANSO_ENTRE_AVISOS: Duration = Duration.ofHours(12)
+private val JANELA: Duration = Duration.ofDays(7)
 private val umaPorVez = Mutex()
 
 /** Compara as medidas com as regras e avisa. Roda no celular, sem internet e sem servidor. */
 class Vigia(private val contexto: Context) {
     private val dados = contexto.getSharedPreferences("avisos", Context.MODE_PRIVATE)
-    private val fuso = ZoneId.systemDefault()
 
     val ligado: Boolean get() = dados.getBoolean("ligado", false)
 
-    /** Do mais novo para o mais antigo. */
-    val historico: List<String> get() = dados.getString("historico", null)?.split(SEPARADOR).orEmpty()
+    fun estado() = EstadoAvisos(ligado, dados.getLong("verificado", 0), dados.getInt("noites", 0), lista())
 
-    fun ligar() {
-        dados.edit { putBoolean("ligado", true) }
-        notificar(0, contexto.getString(R.string.avisos_ligados), contexto.getString(R.string.avisos_ligados_texto))
-    }
+    fun ligar() = dados.edit { putBoolean("ligado", true) }
 
     /** Desligar tambem apaga os avisos guardados. */
     fun desligar() = dados.edit { clear() }
+
+    /** Para conferir se chega ao celular e à pulseira. */
+    fun testar() = notificar(0, "Teste do Pulseira Claude", "Se você leu isto na pulseira, os avisos vão chegar nela.")
 
     suspend fun verificar() = umaPorVez.withLock {
         if (!ligado) return@withLock
@@ -56,54 +51,55 @@ class Vigia(private val contexto: Context) {
         val autorizadas = leitor.autorizadas()
         val agora = Instant.now()
         val desde = agora - JANELA
-
-        val batimentos = leitor.batimentos(desde, agora, autorizadas)
-        if (batimentos.count { it.valor > Regras.BPM_ALTO } > 0) {
-            Regras.batimentoParado(batimentos, leitor.blocos(desde, agora, autorizadas))?.let {
-                avisar(CASO_BATIMENTO, it.fim, R.string.aviso_batimento, contexto.getString(R.string.aviso_batimento_texto, it.medio, hora(it.inicio), hora(it.fim), it.medidas))
-            }
-        }
-        Regras.oxigenioBaixo(leitor.oxigenioEm(desde, agora, autorizadas))?.let {
-            avisar(CASO_OXIGENIO, it.fim, R.string.aviso_oxigenio, contexto.getString(R.string.aviso_oxigenio_texto, it.menor, it.medidas, hora(it.inicio), hora(it.fim)))
-        }
         val noites = leitor.noites(LocalDate.now(), DIAS_DE_SONO, autorizadas)
-        Regras.sonoAcelerado(noites)?.let {
-            avisar(CASO_SONO, it.noite.atStartOfDay(fuso).toInstant(), R.string.aviso_sono, contexto.getString(R.string.aviso_sono_texto, it.medio, it.normal))
-        }
+        Avisos.avaliar(
+            batimentos = leitor.batimentos(desde, agora, autorizadas),
+            blocos = leitor.blocos(desde, agora, autorizadas),
+            oxigenio = leitor.oxigenioEm(desde, agora, autorizadas),
+            noites = noites,
+            agora = agora,
+            fuso = ZoneId.systemDefault(),
+        ).forEach(::avisar)
         dados.edit {
             putLong("verificado", agora.toEpochMilli())
             putInt("noites", noites.size)
         }
     }
 
-    val verificado: Long get() = dados.getLong("verificado", 0)
-    val noitesGuardadas: Int get() = dados.getInt("noites", 0)
-
-    private fun hora(quando: Instant) = DateTimeFormatter.ofPattern("dd/MM HH:mm").withZone(fuso).format(quando)
-
-    /** O mesmo assunto só avisa de novo se o caso for novo e 12 horas depois do anterior. */
-    private fun avisar(caso: String, quando: Instant, titulo: Int, texto: String) {
-        val anterior = Instant.ofEpochMilli(dados.getLong(caso, 0))
-        if (quando < anterior + DESCANSO_ENTRE_AVISOS) return
-        val nome = contexto.getString(titulo)
+    private fun avisar(alerta: Alerta) {
+        val aviso = alerta.aviso
+        val chave = "ultimo_${alerta.assunto}"
+        val anterior = dados.getLong(chave, 0)
+        if (anterior != 0L && aviso.quando < Instant.ofEpochMilli(anterior) + Avisos.descanso(aviso.nivel)) return
         dados.edit {
-            putLong(caso, quando.toEpochMilli())
-            putString("historico", (listOf("$nome\n$texto") + historico).take(GUARDADOS).joinToString(SEPARADOR))
+            putLong(chave, aviso.quando.toEpochMilli())
+            putString("lista", JSONArray((listOf(aviso) + lista()).take(GUARDADOS).map(::json)).toString())
         }
-        notificar(caso.hashCode(), nome, texto)
+        // So interrompe a pessoa quando o caso pede medico.
+        if (aviso.nivel != Nivel.ACOMPANHAR) notificar(alerta.assunto.hashCode(), aviso.titulo, aviso.texto)
     }
+
+    private fun json(a: Aviso) = JSONObject().put("nivel", a.nivel.name).put("titulo", a.titulo).put("texto", a.texto).put("quando", a.quando.toEpochMilli())
+
+    private fun lista(): List<Aviso> = runCatching {
+        val l = JSONArray(dados.getString("lista", "[]"))
+        List(l.length()) { i ->
+            l.getJSONObject(i).let { Aviso(Nivel.valueOf(it.getString("nivel")), it.getString("titulo"), it.getString("texto"), Instant.ofEpochMilli(it.getLong("quando"))) }
+        }
+    }.getOrDefault(emptyList())
 
     private fun notificar(id: Int, titulo: String, texto: String) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(contexto, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        contexto.getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CANAL, contexto.getString(R.string.canal_avisos), NotificationManager.IMPORTANCE_HIGH)
-        )
+        contexto.getSystemService(NotificationManager::class.java).apply {
+            deleteNotificationChannel(CANAL_ANTIGO)
+            createNotificationChannel(NotificationChannel(CANAL, "Avisos que pedem médico", NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+        }
         val abrir = PendingIntent.getActivity(contexto, 0, Intent(contexto, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
-        fun base() = NotificationCompat.Builder(contexto, CANAL).setSmallIcon(R.drawable.ic_aviso)
+        fun base() = NotificationCompat.Builder(contexto, CANAL).setSmallIcon(R.drawable.ic_pulso)
         // Na tela bloqueada aparece so que ha um aviso, sem o dado de saude.
-        val publica = base().setContentTitle(contexto.getString(R.string.aviso_discreto)).build()
+        val publica = base().setContentTitle("Há um novo aviso para você ver").build()
         NotificationManagerCompat.from(contexto).notify(
             id,
             base().setContentTitle(titulo).setContentText(texto)

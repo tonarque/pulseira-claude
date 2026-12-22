@@ -48,7 +48,7 @@ class Sincronizador(contexto: Context) {
 
         val hoje = LocalDate.now()
         val quantos = if (continuado == null) DIAS_NA_PRIMEIRA_VEZ else DIAS_POR_ENVIO
-        val dias = (0 until quantos).map { leitor.dia(hoje.minusDays(it), autorizadas) }.filter { it.temDados }
+        val dias = leitor.dias(hoje.minusDays(quantos - 1), hoje, autorizadas).filter { it.temDados }
         servidor.enviar(chave, Envio.json(dias = dias))
         // Se a pessoa desconectou durante o envio, nao recria o estado.
         if (ajustes.conectado) ajustes.registrarEnvio(marcador, nomes)
