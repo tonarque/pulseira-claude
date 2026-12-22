@@ -2,4 +2,11 @@
 <resources>
     <string name="app_name">Pulseira Claude</string>
     <string name="privacidade">Este app lê os dados de saúde que você autorizar no Conexão Saúde e os mostra na tela.\n\nEle não tem permissão de acesso à internet, não guarda cópia dos dados e não altera nada no Conexão Saúde.\n\nOs dados só saem do app se você tocar em \"Compartilhar resumo\" e escolher o destino.\n\nEste app não é um dispositivo médico e não faz diagnóstico.</string>
+    <string name="autorizar">Autorizar leitura</string>
+    <string name="atualizar">Atualizar</string>
+    <string name="compartilhar">Compartilhar resumo</string>
+    <string name="indisponivel">O Conexão Saúde não está disponível ou precisa ser atualizado neste celular.</string>
+    <string name="sem_autorizacao">Toque em \"Autorizar leitura\" e escolha os dados que o app pode ver.</string>
+    <string name="lendo">Lendo os dados…</string>
+    <string name="erro_leitura">Não foi possível ler os dados: %1$s</string>
 </resources>

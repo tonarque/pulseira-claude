@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         montarTela()
         if (HealthConnectClient.getSdkStatus(this) != HealthConnectClient.SDK_AVAILABLE) {
-            tela.text = "O Conexão Saúde não está disponível ou precisa ser atualizado neste celular."
+            tela.setText(R.string.indisponivel)
             return
         }
         leitor = Leitor(HealthConnectClient.getOrCreate(this))
@@ -58,8 +58,8 @@ class MainActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(margem, margem, margem, margem)
         }
-        fun botao(texto: String, acao: () -> Unit) = Button(this).apply {
-            text = texto
+        fun botao(texto: Int, acao: () -> Unit) = Button(this).apply {
+            setText(texto)
             setOnClickListener { acao() }
             coluna.addView(this)
         }
@@ -67,9 +67,9 @@ class MainActivity : ComponentActivity() {
             text = getString(R.string.app_name)
             textSize = 24f
         })
-        botao("Autorizar leitura") { leitor?.let { pedirPermissao.launch(it.permissoes()) } }
-        botao("Atualizar") { atualizar() }
-        compartilhar = botao("Compartilhar resumo") { enviarResumo() }
+        botao(R.string.autorizar) { leitor?.let { pedirPermissao.launch(it.permissoes()) } }
+        botao(R.string.atualizar) { atualizar() }
+        compartilhar = botao(R.string.compartilhar) { enviarResumo() }
         compartilhar.isEnabled = false
         tela = TextView(this).apply {
             textSize = 16f
@@ -90,10 +90,10 @@ class MainActivity : ComponentActivity() {
             try {
                 val autorizadas = leitor.autorizadas()
                 if (autorizadas.isEmpty()) {
-                    tela.text = "Toque em \"Autorizar leitura\" e escolha os dados que o app pode ver."
+                    tela.setText(R.string.sem_autorizacao)
                     return@launch
                 }
-                tela.text = "Lendo os dados..."
+                tela.setText(R.string.lendo)
                 val hoje = LocalDate.now()
                 val dias = (0 until DIAS).emParalelo { leitor.dia(hoje.minusDays(it), autorizadas) }
                 val tipos = TIPOS.emParalelo { leitor.descrever(it, autorizadas) }
@@ -102,13 +102,13 @@ class MainActivity : ComponentActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                tela.text = "Não foi possível ler os dados: ${e.message ?: e.javaClass.simpleName}"
+                tela.text = getString(R.string.erro_leitura, e.message ?: e.javaClass.simpleName)
             }
         }
     }
 
     private fun enviarResumo() {
         val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, tela.text.toString())
-        startActivity(Intent.createChooser(envio, "Compartilhar resumo"))
+        startActivity(Intent.createChooser(envio, getString(R.string.compartilhar)))
     }
 }
