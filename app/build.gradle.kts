@@ -10,12 +10,12 @@ android {
         applicationId = "io.github.tonarque.pulseira"
         minSdk = 29
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
     buildTypes {
         release {
-            // Versao otimizada (R8) e nao depuravel. A chave de teste muda a cada APK gerado.
+            // Versao otimizada (R8) e nao depuravel. A assinatura fixa entra depois, fora do Gradle.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))

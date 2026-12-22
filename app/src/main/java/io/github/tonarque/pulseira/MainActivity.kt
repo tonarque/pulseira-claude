@@ -1,7 +1,9 @@
 package io.github.tonarque.pulseira
 
+import android.Manifest
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -12,6 +14,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
@@ -39,6 +43,9 @@ private suspend fun <A, B> Iterable<A>.emParalelo(ler: suspend (A) -> B): List<B
 
 class MainActivity : ComponentActivity() {
     private lateinit var ajustes: Ajustes
+    private lateinit var vigia: Vigia
+    private lateinit var avisos: TextView
+    private lateinit var chaveAvisos: Button
     private lateinit var tela: TextView
     private lateinit var situacao: TextView
     private lateinit var compartilhar: Button
@@ -54,9 +61,15 @@ class MainActivity : ComponentActivity() {
     private val pedirPermissao =
         registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { atualizar() }
 
+    private val pedirNotificacao =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { pode ->
+            if (pode) ligarAvisos() else avisos.setText(R.string.avisos_sem_permissao)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ajustes = Ajustes(this)
+        vigia = Vigia(this)
         // Esconde os dados de saude na lista de apps recentes.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         montarTela()
@@ -64,10 +77,11 @@ class MainActivity : ComponentActivity() {
             tela.setText(R.string.indisponivel)
             formulario.isVisible = false
             conexao.isVisible = false
+            chaveAvisos.isVisible = false
             return
         }
         leitor = Leitor(HealthConnectClient.getOrCreate(this))
-        if (ajustes.conectado) EnvioPeriodico.ligar(this)
+        EnvioPeriodico.ajustar(this)
         atualizar()
         if (ajustes.conectado) enviar()
     }
@@ -98,6 +112,13 @@ class MainActivity : ComponentActivity() {
         compartilhar.isEnabled = false
 
         raiz.texto(20f).apply {
+            setText(R.string.avisos_titulo)
+            setPadding(0, margem, 0, 0)
+        }
+        avisos = raiz.texto(16f)
+        chaveAvisos = raiz.botao(R.string.avisos_ligar) { alternarAvisos() }
+
+        raiz.texto(20f).apply {
             setText(R.string.servidor_titulo)
             setPadding(0, margem, 0, 0)
         }
@@ -121,7 +142,58 @@ class MainActivity : ComponentActivity() {
             addView(raiz)
         })
         mostrarSituacao()
+        mostrarAvisos()
     }
+
+    private fun mostrarAvisos() {
+        val ligado = vigia.ligado
+        chaveAvisos.setText(if (ligado) R.string.avisos_desligar else R.string.avisos_ligar)
+        avisos.text = if (!ligado) getString(R.string.avisos_explicacao) else buildList {
+            val quando = vigia.verificado
+            add(if (quando == 0L) getString(R.string.avisos_aguardando) else getString(R.string.avisos_verificado, dataHora(quando)))
+            val faltam = Regras.NOITES_PARA_COMPARAR + Regras.NOITES_SEGUIDAS - vigia.noitesGuardadas
+            if (faltam > 0) add(resources.getQuantityString(R.plurals.avisos_noites, faltam, faltam))
+            if (autorizadas.isNotEmpty() && PERMISSAO_SEGUNDO_PLANO !in autorizadas) add(getString(R.string.avisos_so_aberto))
+            val guardados = vigia.historico
+            add(if (guardados.isEmpty()) getString(R.string.avisos_nenhum) else guardados.joinToString("\n\n"))
+            add(getString(R.string.avisos_limite))
+        }.joinToString("\n\n")
+    }
+
+    private fun alternarAvisos() {
+        if (vigia.ligado) {
+            vigia.desligar()
+            EnvioPeriodico.ajustar(this)
+            mostrarAvisos()
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            pedirNotificacao.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            ligarAvisos()
+        }
+    }
+
+    private fun ligarAvisos() {
+        vigia.ligar()
+        EnvioPeriodico.ajustar(this)
+        mostrarAvisos()
+        lifecycleScope.launch { verificarAvisos() }
+    }
+
+    private suspend fun verificarAvisos() {
+        try {
+            vigia.verificar()
+            mostrarAvisos()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            avisos.text = getString(R.string.falhou, e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun dataHora(quando: Long): String =
+        DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(quando))
 
     private fun mostrarSituacao() {
         val conectado = ajustes.conectado
@@ -132,7 +204,7 @@ class MainActivity : ComponentActivity() {
             val quando = ajustes.ultimoEnvio
             add(
                 if (quando == 0L) getString(R.string.nenhum_envio)
-                else getString(R.string.ultimo_envio, DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(quando)))
+                else getString(R.string.ultimo_envio, dataHora(quando))
             )
             ajustes.ultimoErro?.let { add(getString(R.string.ultimo_erro, it)) }
             if (autorizadas.isNotEmpty() && PERMISSAO_SEGUNDO_PLANO !in autorizadas) add(getString(R.string.sem_segundo_plano))
@@ -165,7 +237,7 @@ class MainActivity : ComponentActivity() {
             else -> comServidor(R.string.conectando) {
                 ajustes.conectar(destino, Servidor(destino).parear(digitada))
                 senha.text.clear()
-                EnvioPeriodico.ligar(this)
+                EnvioPeriodico.ajustar(this)
                 mostrarSituacao()
                 situacao.setText(R.string.enviando)
                 sincronizar()
@@ -198,14 +270,7 @@ class MainActivity : ComponentActivity() {
         servico?.cancel()
         servico = null
         comServidor(R.string.apagando) {
-            // Para os envios antes de apagar, para nada voltar logo depois.
-            EnvioPeriodico.desligar(this)
-            try {
-                Sincronizador(this).apagarDoServidor()
-            } catch (e: Exception) {
-                EnvioPeriodico.ligar(this)
-                throw e
-            }
+            Sincronizador(this).apagarDoServidor()
             desconectar()
             mostrarSituacao()
             situacao.setText(R.string.apagado)
@@ -213,8 +278,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun desconectar() {
-        EnvioPeriodico.desligar(this)
         ajustes.desconectar()
+        EnvioPeriodico.ajustar(this)
     }
 
     private fun atualizar() {
@@ -230,6 +295,7 @@ class MainActivity : ComponentActivity() {
                     return@launch
                 }
                 tela.setText(R.string.lendo)
+                if (vigia.ligado) verificarAvisos()
                 val hoje = LocalDate.now()
                 val dias = (0 until DIAS).emParalelo { leitor.dia(hoje.minusDays(it), autorizadas) }
                 val tipos = TIPOS.emParalelo { leitor.descrever(it, autorizadas) }
