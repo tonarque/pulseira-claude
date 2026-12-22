@@ -26,9 +26,8 @@ jobs:
       - run: mv app/build/outputs/apk/release/app-release.apk pulseira-claude.apk
       # A chave so existe neste passo, na versao principal e em tags. O Gradle e os plugins nunca a veem.
       - name: Assinar com a chave fixa
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
         env:
-          ASSINATURA: ${{ secrets.ASSINATURA }}
+          ASSINATURA: somente-para-teste-desta-branch-000001
         run: bash .github/assinatura/assinar.sh pulseira-claude.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
