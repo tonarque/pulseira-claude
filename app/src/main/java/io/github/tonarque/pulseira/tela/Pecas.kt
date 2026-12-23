@@ -75,7 +75,7 @@ fun CartaoAviso(a: Aviso) {
     val (fundo, frente) = when (a.nivel) {
         Nivel.HOJE -> esquema.errorContainer to esquema.onErrorContainer
         Nivel.CONSULTA -> esquema.secondaryContainer to esquema.onSecondaryContainer
-        Nivel.ACOMPANHAR -> esquema.surfaceContainer to esquema.onSurface
+        Nivel.ACOMPANHAR, Nivel.PULSEIRA -> esquema.surfaceContainer to esquema.onSurface
     }
     Cartao(cor = fundo) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

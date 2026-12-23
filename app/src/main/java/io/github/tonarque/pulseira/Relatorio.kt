@@ -42,7 +42,7 @@ private class FolhasPdf(private val arquivo: File) : Folhas {
 private const val MARGEM = 40f
 
 /** Relatório em PDF, em papel A4, para levar à consulta. */
-class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, private val ate: LocalDate, private val quantos: Int) {
+class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, private val ate: LocalDate, private val quantos: Int, private val perfil: Perfil = Perfil(), private val notas: List<Nota> = emptyList(), private val comidas: List<Comida> = emptyList()) {
     private val data = DateTimeFormatter.ofPattern("dd/MM/yyyy")
     private val dataCurta = DateTimeFormatter.ofPattern("dd/MM")
     private lateinit var folhas: Folhas
@@ -71,6 +71,13 @@ class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, pr
         texto("Medidas de pulseira de pulso, sujeitas a erro e sem valor de diagnóstico. Dias sem medida ficam fora das médias.", tinta(10f, cinza))
         y += 14
 
+        if (perfil.completo) {
+            texto("${perfil.idade(ate.year)} anos  ·  ${perfil.sexo.nome}  ·  ${perfil.altura} cm  ·  ${Resumo.decimal(perfil.peso ?: 0.0)} kg", tinta(11f))
+            if (perfil.condicoes.isNotEmpty()) texto("Condições informadas: ${perfil.condicoes.joinToString { it.nome }}", tinta(11f))
+            if (perfil.remedios.isNotBlank()) texto("Remédios informados: ${perfil.remedios}", tinta(11f))
+            y += 14
+        }
+
         for (m in Metrica.entries) {
             val c = Analise.comparar(dias, m, ate, quantos)
             espaco(150f)
@@ -93,7 +100,7 @@ class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, pr
             y += 14
         }
 
-        val doPeriodo = avisos.filter { it.nivel != Nivel.ACOMPANHAR && it.quando.atZone(ZoneId.systemDefault()).toLocalDate() in inicio..ate }
+        val doPeriodo = avisos.filter { it.nivel.medico && it.quando.atZone(ZoneId.systemDefault()).toLocalDate() in inicio..ate }
         espaco(60f)
         texto("Avisos do app no período", tinta(14f, forte = true))
         if (doPeriodo.isEmpty()) texto("Nenhum aviso registrado. Isso não descarta problemas de saúde.", tinta(11f, cinza))
@@ -102,6 +109,22 @@ class Relatorio(private val dias: List<Dia>, private val avisos: List<Aviso>, pr
             texto("${it.quando.atZone(ZoneId.systemDefault()).format(dataCurta)}  ${it.titulo}", tinta(11f))
         }
         y += 14
+
+        val sintomas = notas.filter { (it.tipo.grupo == Grupo.SINTOMA || it.tipo == TipoNota.TEXTO) && it.inicio.dia() in inicio..ate }
+        if (sintomas.isNotEmpty()) {
+            espaco(60f)
+            texto("Sintomas e anotações", tinta(14f, forte = true))
+            val hora = DateTimeFormatter.ofPattern("dd/MM HH:mm").withZone(ZoneId.systemDefault())
+            sintomas.sortedBy { it.inicio }.takeLast(40).forEach { n -> texto(listOf(hora.format(n.inicio), n.tipo.nome, n.resumo, n.texto).filter { it.isNotEmpty() }.joinToString("  ·  "), tinta(10f)) }
+            y += 14
+        }
+        val diasDeComida = comidas.filter { it.quando.dia() in inicio..ate }.groupBy { it.quando.dia() }.values.map { l -> l.fold(Nutrientes()) { s, c -> s + c.nutrientes } }
+        if (diasDeComida.isNotEmpty() && Condicao.TRANSTORNO !in perfil.condicoes) {
+            espaco(60f)
+            texto("Alimentação anotada", tinta(14f, forte = true))
+            texto("Média de ${Resumo.numero(diasDeComida.map { it.kcal }.average())} kcal, ${Resumo.numero(diasDeComida.map { it.proteina }.average())} g de proteína e ${Resumo.numero(diasDeComida.map { it.fibra }.average())} g de fibras, em ${diasDeComida.size} dias com anotação. Pode faltar comida não anotada.", tinta(10f))
+            y += 14
+        }
 
         espaco(60f)
         texto("Dia a dia", tinta(14f, forte = true))

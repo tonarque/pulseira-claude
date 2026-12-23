@@ -13,7 +13,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -32,16 +34,20 @@ class Central(app: Application) : AndroidViewModel(app) {
     private val preferencias = app.getSharedPreferences("preferencias", Context.MODE_PRIVATE)
     private val leitor: Leitor? =
         if (HealthConnectClient.getSdkStatus(app) == HealthConnectClient.SDK_AVAILABLE) Leitor(HealthConnectClient.getOrCreate(app)) else null
+    private val guardaPerfil = GuardaPerfil(app)
+    private val caderno = Caderno(app)
+    private val alimentos = viewModelScope.async(Dispatchers.IO, CoroutineStart.LAZY) { Alimentos.abrir(app) }
     private var leitura: Job? = null
     private var servico: Job? = null
 
     var estado by mutableStateOf(
-        Estado(disponivel = leitor != null, carregando = leitor != null, meta = preferencias.getInt("meta", 7000), servidor = servidor(), avisos = vigia.estado())
+        Estado(disponivel = leitor != null, carregando = leitor != null, meta = preferencias.getInt("meta", 7000), servidor = servidor(), avisos = vigia.estado(), perfil = guardaPerfil.ler(), enviarCaderno = ajustes.enviarCaderno)
     )
         private set
 
     init {
         EnvioPeriodico.ajustar(app)
+        lerCaderno()
         atualizar()
         if (ajustes.conectado) enviar()
     }
@@ -49,6 +55,7 @@ class Central(app: Application) : AndroidViewModel(app) {
     val permissoes: Set<String> get() = leitor?.permissoes().orEmpty()
 
     fun atualizar() {
+        lerCaderno()
         val leitor = leitor ?: return
         leitura?.cancel()
         estado = estado.copy(carregando = true, erro = null)
@@ -68,6 +75,8 @@ class Central(app: Application) : AndroidViewModel(app) {
                         segundoPlano = PERMISSAO_SEGUNDO_PLANO in autorizadas, carregando = false,
                     )
                 }
+                Vitrine(contexto).guardar(estado.dias.lastOrNull(), estado.diaDeHoje ?: DiaDetalhado(hoje))
+                Widgets.atualizar(contexto)
                 vigia.verificar()
                 estado = estado.copy(avisos = vigia.estado())
             } catch (e: CancellationException) {
@@ -85,6 +94,41 @@ class Central(app: Application) : AndroidViewModel(app) {
     } catch (_: Exception) {
         null
     }
+
+    /** Tudo do caderno passa por aqui, fora da linha da tela, e a tela recebe a lista nova. */
+    private fun lerCaderno(antes: (Caderno) -> Unit = {}) {
+        viewModelScope.launch {
+            val desde = LocalDate.now().minusDays(DIAS_CARREGADOS - 1).atStartOfDay(ZoneId.systemDefault()).toInstant()
+            val (notas, comidas, aguas) = withContext(Dispatchers.IO) {
+                antes(caderno)
+                Triple(caderno.notas(desde), caderno.comidas(desde), caderno.aguas(desde)).also { Widgets.atualizar(contexto) }
+            }
+            estado = estado.copy(notas = notas, comidas = comidas, aguas = aguas)
+        }
+    }
+
+    fun salvarPerfil(p: Perfil) {
+        guardaPerfil.gravar(p)
+        estado = estado.copy(perfil = p)
+        Widgets.atualizar(contexto)
+    }
+
+    fun anotar(n: Nota) = lerCaderno { it.gravar(n) }
+    fun apagarNota(id: String) = lerCaderno { it.apagarNota(id) }
+    fun comer(c: Comida) = lerCaderno { it.gravar(c) }
+    fun apagarComida(id: String) = lerCaderno { it.apagarComida(id) }
+    fun beber(a: Agua) = lerCaderno { it.gravar(a) }
+    fun apagarAgua(id: String) = lerCaderno { it.apagarAgua(id) }
+
+    suspend fun buscarAlimento(texto: String): List<Alimento> = alimentos.await().let { withContext(Dispatchers.Default) { it.buscar(texto) } }
+    suspend fun alimentos(ids: List<Int>): List<Alimento> = alimentos.await().let { a -> ids.mapNotNull(a::por) }
+
+    fun enviarCaderno(sim: Boolean) = comServidor(if (sim) "Enviando perfil, diário e comida…" else "Apagando do servidor…") {
+        Sincronizador(contexto).mudarEnvioDoCaderno(sim)
+        estado = estado.copy(enviarCaderno = ajustes.enviarCaderno)
+    }
+
+    override fun onCleared() = caderno.close()
 
     fun mudarMeta(meta: Int) {
         preferencias.edit { putInt("meta", meta) }
@@ -138,6 +182,7 @@ class Central(app: Application) : AndroidViewModel(app) {
 
     private fun esquecerServidor() {
         ajustes.desconectar()
+        estado = estado.copy(enviarCaderno = false)
         EnvioPeriodico.ajustar(contexto)
     }
 
@@ -170,7 +215,7 @@ class Central(app: Application) : AndroidViewModel(app) {
             val pasta = File(contexto.cacheDir, "relatorios")
             pasta.deleteRecursively()
             pasta.mkdirs()
-            File(pasta, "Relatorio da pulseira ${estado.hoje}.pdf").also { Relatorio(estado.dias, estado.avisos.lista, estado.hoje, quantos).gravar(it) }
+            File(pasta, "Relatorio da pulseira ${estado.hoje}.pdf").also { Relatorio(estado.dias, estado.avisos.lista, estado.hoje, quantos, estado.perfil, estado.notas, estado.comidas).gravar(it) }
         }
         val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", arquivo)
         Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

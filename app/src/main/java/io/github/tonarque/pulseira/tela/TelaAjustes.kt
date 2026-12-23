@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,7 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,13 +35,22 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.tonarque.pulseira.Estado
 import io.github.tonarque.pulseira.EstadoServidor
+import io.github.tonarque.pulseira.R
 import io.github.tonarque.pulseira.Resumo
 import java.time.Instant
 import kotlin.math.roundToInt
 
 @Composable
-fun TelaAjustes(estado: Estado, acoes: Acoes) = Tela(Modifier.fillMaxSize()) {
-    Titulo("Ajustes")
+fun TelaAjustes(estado: Estado, acoes: Acoes, voltar: () -> Unit, verPerfil: () -> Unit) = Tela(Modifier.fillMaxSize()) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(voltar) { Icon(painterResource(R.drawable.ic_voltar), "Voltar") }
+        Text("Ajustes", style = MaterialTheme.typography.headlineSmall)
+    }
+    Cartao(aoTocar = verPerfil) {
+        Text("Seu perfil", style = MaterialTheme.typography.titleMedium)
+        val p = estado.perfil
+        Apoio(if (p.completo) "${p.idade(estado.hoje.year)} anos, ${p.altura} cm, ${Resumo.decimal(p.peso ?: 0.0)} kg. ${p.objetivo.nome}." else "Toque para preencher")
+    }
     Cartao {
         // Guarda enquanto a pessoa arrasta e grava quando solta.
         var meta by remember(estado.meta) { mutableFloatStateOf(estado.meta.toFloat()) }
@@ -46,6 +60,15 @@ fun TelaAjustes(estado: Estado, acoes: Acoes) = Tela(Modifier.fillMaxSize()) {
         Slider(meta, { meta = it }, Modifier.semantics { contentDescription = "Meta de passos" }, valueRange = 2000f..20000f, onValueChangeFinished = { acoes.mudarMeta(passos) })
     }
     Servidor(estado.servidor, acoes)
+    if (estado.servidor.conectado) Cartao {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text("Enviar perfil, diário e comida", style = MaterialTheme.typography.titleMedium)
+                Apoio("O Claude poderá ler também suas condições, remédios, sintomas e refeições. Desligar apaga isso do servidor.")
+            }
+            Switch(estado.enviarCaderno, acoes.enviarCaderno, Modifier.semantics { contentDescription = "Enviar perfil, diário e comida" })
+        }
+    }
     Cartao {
         Text("Dados do Conexão Saúde", style = MaterialTheme.typography.titleMedium)
         Apoio("Escolha o que o app pode ler, incluindo dados anteriores e acesso em segundo plano.", Modifier.padding(top = 4.dp, bottom = 12.dp))

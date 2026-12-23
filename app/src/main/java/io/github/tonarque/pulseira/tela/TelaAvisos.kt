@@ -23,19 +23,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.tonarque.pulseira.Estado
+import io.github.tonarque.pulseira.Limites
 import io.github.tonarque.pulseira.Regras
 import java.time.Instant
 
-private val REGRAS = listOf(
+private fun regras(l: Limites) = listOf(
     "Procure atendimento hoje" to listOf(
-        "Oxigênio em 92% ou menos em 3 leituras seguidas",
-        "Coração acima de 120 bpm por 10 minutos ou mais, quase sem passos",
-        "Coração abaixo de 40 bpm por 10 minutos ou mais",
+        "Oxigênio em ${l.oxigenio}% ou menos em 3 leituras seguidas",
+        "Coração acima de ${l.bpmAlto} bpm por 10 minutos ou mais, quase sem passos",
+        "Coração abaixo de ${l.bpmBaixo} bpm por 10 minutos ou mais",
     ),
     "Marque uma consulta" to listOf(
         "Coração acima de 100 bpm quase sem passos em 3 dos últimos 7 dias",
-        "Oxigênio em 92% ou menos várias vezes em 3 dos últimos 7 dias",
+        "Oxigênio em ${l.oxigenio}% ou menos várias vezes em 3 dos últimos 7 dias",
     ),
+    "Pulseira" to listOf("6 horas sem dados novos, entre 8h e 22h. Sem dados, os outros avisos não funcionam"),
 )
 
 @Composable
@@ -43,7 +45,7 @@ fun TelaAvisos(estado: Estado, acoes: Acoes, semNotificacao: Boolean) {
     val avisos = estado.avisos
     var confirmar by remember { mutableStateOf(false) }
     Tela(Modifier.fillMaxSize()) {
-        Titulo("Avisos", "Só quando algo pede um médico")
+        Titulo("Avisos", "Quando algo pede um médico ou a pulseira para")
         Cartao {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -81,13 +83,13 @@ fun TelaAvisos(estado: Estado, acoes: Acoes, semNotificacao: Boolean) {
 
         Cartao {
             Text("Quando o app avisa", style = MaterialTheme.typography.titleMedium)
-            REGRAS.forEach { (nivel, casos) ->
+            regras(estado.perfil.limites).forEach { (nivel, casos) ->
                 Text(nivel, Modifier.padding(top = 14.dp), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 casos.forEach { Text(it, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodyMedium) }
             }
             val faltam = Regras.NOITES_PARA_COMPARAR + Regras.NOITES_SEGUIDAS - avisos.noites
             Apoio(
-                "O app também anota, sem notificar, batimentos do sono acima do seu normal." +
+                "Treinos anotados no Diário não contam como batimento alto. O app também anota, sem notificar, batimentos do sono acima do seu normal." +
                     if (avisos.ligado && faltam > 0) " Para conhecer seu normal, faltam $faltam ${if (faltam == 1) "noite" else "noites"}." else "",
                 Modifier.padding(top = 14.dp),
             )

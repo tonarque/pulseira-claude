@@ -1,4 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Pulseira Claude</string>
+    <string name="widget_saude">Saúde agora</string>
+    <string name="widget_saude_sobre">Batimentos, oxigênio, passos e sono</string>
+    <string name="widget_comida">Comida e água</string>
+    <string name="widget_comida_sobre">O que você comeu hoje e um botão para anotar água</string>
+    <string name="batimentos">Batimentos</string>
+    <string name="oxigenio">Oxigênio</string>
+    <string name="passos">Passos</string>
+    <string name="sono">Sono</string>
+    <string name="widget_comida_titulo">Comida de hoje</string>
+    <string name="widget_kcal">kcal</string>
+    <string name="widget_de_kcal">de %1$s kcal</string>
+    <string name="widget_refeicoes">Refeições: %1$d</string>
+    <string name="widget_frutas">Frutas e verduras: %1$d g</string>
+    <string name="widget_agua">Água: %1$s ml</string>
+    <string name="widget_copo">+ copo</string>
 </resources>

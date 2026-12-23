@@ -27,6 +27,17 @@ class Ajustes(contexto: Context) {
     val marcador: String? get() = dados.getString("marcador", null)
     val tiposDoMarcador: Set<String> get() = dados.getStringSet("tipos", null).orEmpty().toSet()
 
+    /** Perfil, diário e comida só vão ao servidor se a pessoa ligar. */
+    val enviarCaderno: Boolean get() = dados.getBoolean("caderno", false)
+    val resumoDoCaderno: Int get() = dados.getInt("caderno_resumo", 0)
+
+    fun mudarCaderno(enviar: Boolean) = dados.edit {
+        putBoolean("caderno", enviar)
+        remove("caderno_resumo")
+    }
+
+    fun registrarCaderno(resumo: Int) = dados.edit { putInt("caderno_resumo", resumo) }
+
     val ultimoEnvio: Long get() = dados.getLong("ultimo_envio", 0)
     val ultimoErro: String? get() = dados.getString("ultimo_erro", null)
 
