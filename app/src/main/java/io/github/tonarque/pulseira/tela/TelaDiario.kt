@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -84,12 +85,13 @@ fun TelaDiario(estado: Estado, acoes: Acoes) {
     Tela(Modifier.fillMaxSize()) {
         Titulo("Diário", "Toque no que aconteceu")
         Semana(estado.hoje, diasAtras, estado.notas.map { it.inicio.dia() }.toSet()) { diasAtras = it }
+        FilledTonalButton({ aberto = TipoNota.TEXTO }, Modifier.fillMaxWidth().height(50.dp)) { Text("✏️  Escrever uma anotação") }
         Grupo.entries.forEach { g ->
             Text(g.nome, Modifier.padding(start = 4.dp, top = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 // Os mais usados pela pessoa vem primeiro.
                 val usos = estado.notas.groupingBy { it.tipo }.eachCount()
-                TipoNota.entries.filter { it.grupo == g }.sortedByDescending { usos[it] ?: 0 }.forEach { t -> Atalho(t) { aberto = t } }
+                TipoNota.entries.filter { it.grupo == g && it != TipoNota.TEXTO }.sortedByDescending { usos[it] ?: 0 }.forEach { t -> Atalho(t) { aberto = t } }
             }
         }
         Cartao(Modifier.animateContentSize()) {

@@ -9,11 +9,15 @@ App Android gratuito e de código aberto que lê os dados da sua pulseira no Con
 - [x] **1. Leitura:** mostrar o que a pulseira realmente entrega
 - [x] **2. [Servidor pessoal](servidor/README.md) e conector do Claude**
 - [x] **3. Avisos, gráficos e relatório em PDF para o médico**
-- [ ] **4. Perfil** com idade, remédios e condições conhecidas
+- [x] **4. Perfil, diário, comida com plano em etapas e widgets**
 
 ## O que o app faz hoje
 
 - Mostra passos, batimentos, oxigênio e sono do dia, com gráficos animados de dia, semana e mês
+- Guarda um diário de atividades e sintomas, com atalhos de um toque
+- Calcula o que você comeu, com 591 alimentos da tabela TACO, e propõe um plano em etapas
+- Avisa quando a pulseira passa 6 horas sem enviar dados
+- Tem 2 widgets para a tela inicial
 - Compara 7 ou 30 dias com o período anterior e cria um PDF para levar ao médico
 - Avisa, no celular e na pulseira, quando algo pede um médico
 - Envia os dados ao **seu** [servidor](servidor/README.md), se você conectar um, mais ou menos de hora em hora
@@ -54,6 +58,12 @@ Se aparecer erro ao atualizar, desinstale a versão anterior e instale de novo. 
 ### Assinatura do APK
 
 Para o Android aceitar atualizações por cima, crie no GitHub, em **Settings → Secrets and variables → Actions**, o segredo `ASSINATURA` com pelo menos 32 caracteres aleatórios. Guarde-o: a chave é recriada a partir dele. Sem ele, cada APK sai com uma assinatura de teste diferente.
+
+## Comida e plano
+
+As metas são estimativas para adultos saudáveis: gasto de repouso por Mifflin-St Jeor vezes o nível de atividade, com redução de no máximo 500 kcal por dia e nunca abaixo do gasto de repouso. O app **não dá meta** para menores de 18 anos, gestantes, pessoas com diabetes, doença nos rins, baixo peso ou transtorno alimentar, e não propõe perda de peso depois dos 65 anos. Não substitui nutricionista.
+
+Alimentos: [Tabela TACO](https://nepa.unicamp.br/publicacoes/tabela-taco-excel/), 4ª edição, NEPA/Unicamp, na versão JSON de [marcelosanto/tabela_taco](https://github.com/marcelosanto/tabela_taco) (licença MIT). Dois tipos de leite sem calorias na TACO usam valores aproximados do USDA.
 
 ## Licença
 

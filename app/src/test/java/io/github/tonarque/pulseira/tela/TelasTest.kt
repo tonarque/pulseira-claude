@@ -120,7 +120,7 @@ class TelasTest {
     @Test fun ajustes() = foto("a-ajustes", extra = Extra.AJUSTES)
     @Test fun diario() = foto("g-diario", aba = Aba.DIARIO)
     @Test fun comida() = foto("h-comida", aba = Aba.COMIDA)
-    @Test fun comidaFim() = foto("i-comida-plano", aba = Aba.COMIDA) { regra.onNodeWithText("Seu plano").performScrollTo() }
+    @Test fun comidaFim() = foto("i-comida-plano", aba = Aba.COMIDA) { regra.onNodeWithText("Estimativas para adultos", substring = true).performScrollTo() }
     @Test fun comidaSemCalorias() = foto("j-comida-sem-calorias", estado.copy(perfil = estado.perfil.copy(condicoes = setOf(Condicao.TRANSTORNO))), aba = Aba.COMIDA)
     @Test fun perfil1() = peca("k-perfil-1") { TelaPerfil(Perfil(), hoje.year, {}, {}) }
     @Test fun perfil2() = peca("k-perfil-2") { TelaPerfil(Perfil(), hoje.year, {}, {}, paginaInicial = 1) }

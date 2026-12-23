@@ -10,6 +10,8 @@
     <string name="passos">Passos</string>
     <string name="sono">Sono</string>
     <string name="widget_comida_titulo">Comida de hoje</string>
+    <string name="widget_hoje">hoje</string>
+    <string name="widget_noite">última noite</string>
     <string name="widget_kcal">kcal</string>
     <string name="widget_de_kcal">de %1$s kcal</string>
     <string name="widget_refeicoes">Refeições: %1$d</string>
