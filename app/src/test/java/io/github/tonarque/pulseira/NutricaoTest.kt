@@ -24,7 +24,10 @@ class NutricaoTest {
         for (peso in 60..160 step 5) for (altura in 145..195 step 10) for (ano in 1940..2006 step 11) for (s in Sexo.entries) for (r in Rotina.entries) {
             val p = Perfil(ano, s, altura, peso.toDouble(), r, objetivo = Objetivo.PERDER)
             val k = meta(p).kcal ?: continue
-            assertTrue("$p deu $k", k >= Nutricao.repouso(p, 2026)!! - 25 && k >= 1200)
+            val repouso = Nutricao.repouso(p, 2026)!!
+            val gasto = repouso * r.fator
+            assertTrue("$p deu $k", k >= repouso - 25 && k <= gasto + 25 && (k >= 1200 || k >= gasto - 25))
+            if (2026 - ano >= 65) assertTrue("idoso sem reducao", k >= gasto - 25)
         }
     }
 

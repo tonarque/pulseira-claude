@@ -60,7 +60,8 @@ object Nutricao {
         return when (p.objetivo) {
             Objetivo.PERDER ->
                 if (imc < 25) MetaNutricional(redondo(gasto), (peso * 0.8).roundToInt(), "Seu peso já está na faixa comum para a altura, então a meta é de manutenção. Para perder peso, converse antes com um nutricionista.")
-                else MetaNutricional(redondo(max(piso, gasto - min(500.0, gasto * 0.2))), (peso * 1.0).roundToInt())
+                else if (idade >= 65) MetaNutricional(redondo(gasto), (peso * 1.0).roundToInt(), "Depois dos 65 anos, perder peso sem acompanhamento pode levar músculo junto. A meta é de manutenção; combine a perda com um médico ou nutricionista.")
+                else MetaNutricional(redondo(min(gasto, max(piso, gasto - min(500.0, gasto * 0.2)))), (peso * 1.0).roundToInt())
             Objetivo.GANHAR -> MetaNutricional(redondo(gasto + 250), (peso * 1.4).roundToInt())
             else -> MetaNutricional(redondo(gasto), (peso * 0.8).roundToInt())
         }
