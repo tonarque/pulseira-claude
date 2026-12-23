@@ -20,9 +20,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import io.github.tonarque.pulseira.Agua
+import io.github.tonarque.pulseira.Alimento
+import io.github.tonarque.pulseira.Comida
 import io.github.tonarque.pulseira.DiaDetalhado
 import io.github.tonarque.pulseira.Estado
 import io.github.tonarque.pulseira.Metrica
+import io.github.tonarque.pulseira.Nota
+import io.github.tonarque.pulseira.Perfil
 import io.github.tonarque.pulseira.R
 import java.time.LocalDate
 
@@ -40,20 +45,42 @@ class Acoes(
     val desconectar: (Boolean) -> Unit = {},
     val relatorio: (Int) -> Unit = {},
     val privacidade: () -> Unit = {},
+    val salvarPerfil: (Perfil) -> Unit = {},
+    val anotar: (Nota) -> Unit = {},
+    val apagarNota: (String) -> Unit = {},
+    val comer: (Comida) -> Unit = {},
+    val apagarComida: (String) -> Unit = {},
+    val beber: (Agua) -> Unit = {},
+    val apagarAgua: (String) -> Unit = {},
+    val buscarAlimento: suspend (String) -> List<Alimento> = { emptyList() },
+    val alimentos: suspend (List<Int>) -> List<Alimento> = { emptyList() },
+    val enviarCaderno: (Boolean) -> Unit = {},
+    val ligar192: () -> Unit = {},
 )
 
 enum class Aba(val nome: String, val icone: Int) {
     HOJE("Hoje", R.drawable.ic_hoje),
+    DIARIO("Diário", R.drawable.ic_diario),
+    COMIDA("Comida", R.drawable.ic_comida),
     RELATORIOS("Relatórios", R.drawable.ic_relatorio),
     AVISOS("Avisos", R.drawable.ic_sino),
-    AJUSTES("Ajustes", R.drawable.ic_ajustes),
 }
 
+/** Telas que abrem por cima das abas. */
+enum class Extra { AJUSTES, PERFIL }
+
 @Composable
-fun App(estado: Estado, acoes: Acoes, semNotificacao: Boolean = false, abaInicial: Aba = Aba.HOJE, metricaInicial: Metrica? = null) {
+fun App(estado: Estado, acoes: Acoes, semNotificacao: Boolean = false, abaInicial: Aba = Aba.HOJE, metricaInicial: Metrica? = null, extraInicial: Extra? = null) {
     var aba by rememberSaveable { mutableStateOf(abaInicial) }
     var metrica by rememberSaveable { mutableStateOf(metricaInicial) }
-    BackHandler(metrica != null || aba != Aba.HOJE) { if (metrica != null) metrica = null else aba = Aba.HOJE }
+    var extra by rememberSaveable { mutableStateOf(extraInicial) }
+    BackHandler(extra != null || metrica != null || aba != Aba.HOJE) {
+        when {
+            extra != null -> extra = null
+            metrica != null -> metrica = null
+            else -> aba = Aba.HOJE
+        }
+    }
     Scaffold(
         Modifier.fillMaxSize(),
         bottomBar = {
@@ -64,6 +91,7 @@ fun App(estado: Estado, acoes: Acoes, semNotificacao: Boolean = false, abaInicia
                         onClick = {
                             aba = a
                             metrica = null
+                            extra = null
                         },
                         icon = { Icon(painterResource(a.icone), null) },
                         label = { Text(a.nome) },
@@ -73,17 +101,23 @@ fun App(estado: Estado, acoes: Acoes, semNotificacao: Boolean = false, abaInicia
         },
     ) { margens ->
         AnimatedContent(
-            aba to metrica,
+            Triple(aba, metrica, extra),
             Modifier.padding(margens).fillMaxSize(),
             transitionSpec = { (fadeIn() + slideInVertically { it / 24 }) togetherWith fadeOut() },
             label = "tela",
-        ) { (a, m) ->
-            if (m != null) TelaMetrica(m, estado, acoes) { metrica = null }
+        ) { (a, m, e) ->
+            if (e == Extra.PERFIL) TelaPerfil(estado.perfil, estado.hoje.year, sair = { extra = null }, salvar = {
+                acoes.salvarPerfil(it)
+                extra = null
+            })
+            else if (e == Extra.AJUSTES) TelaAjustes(estado, acoes, voltar = { extra = null }, verPerfil = { extra = Extra.PERFIL })
+            else if (m != null) TelaMetrica(m, estado, acoes) { metrica = null }
             else when (a) {
-                Aba.HOJE -> TelaHoje(estado, acoes, abrir = { metrica = it }, verAvisos = { aba = Aba.AVISOS })
+                Aba.HOJE -> TelaHoje(estado, acoes, abrir = { metrica = it }, verAvisos = { aba = Aba.AVISOS }, verAjustes = { extra = Extra.AJUSTES }, verPerfil = { extra = Extra.PERFIL })
+                Aba.DIARIO -> TelaDiario(estado, acoes)
+                Aba.COMIDA -> TelaComida(estado, acoes, abrirPerfil = { extra = Extra.PERFIL })
                 Aba.RELATORIOS -> TelaRelatorios(estado, acoes)
                 Aba.AVISOS -> TelaAvisos(estado, acoes, semNotificacao)
-                Aba.AJUSTES -> TelaAjustes(estado, acoes)
             }
         }
     }

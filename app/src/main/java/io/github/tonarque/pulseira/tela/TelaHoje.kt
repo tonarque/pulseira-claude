@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -41,15 +42,21 @@ private val PULSEIRA_PARADA = Duration.ofHours(3)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaHoje(estado: Estado, acoes: Acoes, abrir: (Metrica) -> Unit, verAvisos: () -> Unit, agora: Instant = Instant.now()) {
+fun TelaHoje(estado: Estado, acoes: Acoes, abrir: (Metrica) -> Unit, verAvisos: () -> Unit, verAjustes: () -> Unit, verPerfil: () -> Unit, agora: Instant = Instant.now()) {
     PullToRefreshBox(isRefreshing = estado.carregando, onRefresh = acoes.atualizar, modifier = Modifier.fillMaxSize()) {
         Tela(Modifier.fillMaxSize()) {
             val data = estado.hoje.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", PtBr)).replaceFirstChar { it.titlecase(PtBr) }
-            Titulo("Hoje", data)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Titulo("Hoje", data) }
+                IconButton(verAjustes) { Icon(painterResource(R.drawable.ic_ajustes), "Ajustes") }
+            }
             when {
                 !estado.disponivel -> Cartao { Text("O Conexão Saúde não está disponível ou precisa ser atualizado neste celular.") }
                 !estado.autorizado -> Boas(acoes.autorizar)
-                else -> Conteudo(estado, abrir, verAvisos, agora)
+                else -> {
+                    if (!estado.perfil.completo && !estado.carregando) ConvitePerfil(verPerfil)
+                    Conteudo(estado, abrir, verAvisos, agora)
+                }
             }
             estado.erro?.let { Cartao(cor = MaterialTheme.colorScheme.errorContainer) { Text("Não deu certo: $it", color = MaterialTheme.colorScheme.onErrorContainer) } }
         }
@@ -67,7 +74,7 @@ private fun Boas(autorizar: () -> Unit) = Cartao {
 private fun Conteudo(estado: Estado, abrir: (Metrica) -> Unit, verAvisos: () -> Unit, agora: Instant) {
     val dia = estado.dias.lastOrNull() ?: Dia(estado.hoje)
     val detalhe = estado.diaDeHoje
-    estado.avisos.lista.firstOrNull { it.nivel != Nivel.ACOMPANHAR && it.quando > agora - RECENTE }?.let { CartaoAviso(it) }
+    estado.avisos.lista.firstOrNull { it.quando > agora - RECENTE && (it.nivel.medico || it.nivel == Nivel.PULSEIRA && (detalhe?.ultimaMedida ?: it.quando) <= it.quando) }?.let { CartaoAviso(it) }
 
     Cartao(aoTocar = { abrir(Metrica.PASSOS) }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {

@@ -20,6 +20,14 @@ class Servidor(private val endereco: String) {
         pedir("POST", "/api/dados", corpo, chave)
     }
 
+    suspend fun enviarCaderno(chave: String, corpo: String) {
+        pedir("POST", "/api/caderno", corpo, chave)
+    }
+
+    suspend fun apagarCaderno(chave: String) {
+        pedir("DELETE", "/api/caderno", null, chave)
+    }
+
     suspend fun apagarTudo(chave: String) {
         pedir("DELETE", "/api/dados", null, chave)
     }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_fundo">#161E22</color>
+    <color name="widget_texto">#E8EDEF</color>
+    <color name="widget_apoio">#A5B1B7</color>
+    <color name="widget_destaque">#5FD4C8</color>
+    <color name="widget_sobre_destaque">#00332F</color>
+    <color name="widget_trilho">#263136</color>
+    <color name="widget_coracao">#FF8A80</color>
+    <color name="widget_oxigenio">#7DB9FF</color>
+    <color name="widget_sono">#B9A5FF</color>
+</resources>

@@ -31,10 +31,7 @@ data class SonoAcelerado(val noite: LocalDate, val medio: Int, val normal: Int)
  */
 object Regras {
     val BLOCO: Duration = Duration.ofMinutes(30)
-    const val BPM_MUITO_ALTO = 120.0
     const val BPM_ALTO = 100.0
-    const val BPM_MUITO_BAIXO = 40.0
-    const val OXIGENIO_BAIXO = 92.0
     const val DIAS_REPETIDOS = 3
     const val NOITES_PARA_COMPARAR = 14
     const val NOITES_SEGUIDAS = 3
@@ -48,26 +45,26 @@ object Regras {
     private val PAUSA_ENTRE_BATIMENTOS = Duration.ofMinutes(45)
     private val PAUSA_ENTRE_OXIGENIO = Duration.ofMinutes(30)
 
-    fun batimentoMuitoAlto(medidas: List<Leitura>, blocos: List<Bloco>): List<Episodio> =
-        episodios(paradas(medidas, blocos), DEZ_MINUTOS) { it > BPM_MUITO_ALTO }
+    fun batimentoMuitoAlto(medidas: List<Leitura>, blocos: List<Bloco>, limite: Int = Limites().bpmAlto): List<Episodio> =
+        episodios(paradas(medidas, blocos), DEZ_MINUTOS) { it > limite }
 
     fun batimentoAlto(medidas: List<Leitura>, blocos: List<Bloco>): List<Episodio> =
         episodios(paradas(medidas, blocos), VINTE_MINUTOS) { it > BPM_ALTO }
 
-    fun batimentoMuitoBaixo(medidas: List<Leitura>): List<Episodio> =
-        episodios(medidas.sortedBy { it.quando }, DEZ_MINUTOS, menor = true) { it < BPM_MUITO_BAIXO }
+    fun batimentoMuitoBaixo(medidas: List<Leitura>, limite: Int = Limites().bpmBaixo): List<Episodio> =
+        episodios(medidas.sortedBy { it.quando }, DEZ_MINUTOS, menor = true) { it < limite }
 
     /** Leituras baixas seguidas, sem nenhuma normal no meio. */
-    fun oxigenioBaixo(medidas: List<Leitura>): List<Episodio> =
+    fun oxigenioBaixo(medidas: List<Leitura>, limite: Int = Limites().oxigenio): List<Episodio> =
         sequencias(medidas.sortedBy { it.quando }, PAUSA_ENTRE_OXIGENIO).flatMap { seguidas ->
             val grupos = mutableListOf(mutableListOf<Leitura>())
-            seguidas.forEach { if (it.valor <= OXIGENIO_BAIXO) grupos.last() += it else grupos += mutableListOf<Leitura>() }
+            seguidas.forEach { if (it.valor <= limite) grupos.last() += it else grupos += mutableListOf<Leitura>() }
             grupos.filter { it.size >= MIN_MEDIDAS }.map { episodio(it, menor = true) }
         }
 
     /** Dias com pelo menos 3 leituras baixas, mesmo que separadas, como quedas durante o sono. */
-    fun diasComOxigenioBaixo(medidas: List<Leitura>, fuso: ZoneId): Set<LocalDate> =
-        medidas.filter { it.valor <= OXIGENIO_BAIXO }.groupBy { it.quando.atZone(fuso).toLocalDate() }
+    fun diasComOxigenioBaixo(medidas: List<Leitura>, fuso: ZoneId, limite: Int = Limites().oxigenio): Set<LocalDate> =
+        medidas.filter { it.valor <= limite }.groupBy { it.quando.atZone(fuso).toLocalDate() }
             .filterValues { it.size >= MIN_MEDIDAS }.keys
 
     /** Três noites seguidas bem acima da mediana das anteriores. */

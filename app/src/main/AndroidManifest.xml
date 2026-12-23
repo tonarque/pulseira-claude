@@ -71,6 +71,30 @@
             </intent-filter>
         </activity-alias>
 
+        <receiver
+            android:name=".WidgetSaude"
+            android:exported="false"
+            android:label="@string/widget_saude">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_saude" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetComida"
+            android:exported="false"
+            android:label="@string/widget_comida">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_comida" />
+        </receiver>
+
         <!-- Entrega o PDF do relatorio ao app que a pessoa escolher, e so a ele. -->
         <provider
             android:name="androidx.core.content.FileProvider"

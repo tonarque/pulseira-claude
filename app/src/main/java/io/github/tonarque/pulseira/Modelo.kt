@@ -24,7 +24,7 @@ data class DiaDetalhado(
     val ultimaMedida: Instant? get() = listOfNotNull(batimentos.lastOrNull()?.quando, oxigenio.lastOrNull()?.quando).maxOrNull()
 }
 
-enum class Nivel { HOJE, CONSULTA, ACOMPANHAR }
+enum class Nivel(val medico: Boolean) { HOJE(true), CONSULTA(true), ACOMPANHAR(false), PULSEIRA(false) }
 
 data class Aviso(val nivel: Nivel, val titulo: String, val texto: String, val quando: Instant)
 
@@ -56,4 +56,10 @@ data class Estado(
     val meta: Int = 7000,
     val servidor: EstadoServidor = EstadoServidor(),
     val avisos: EstadoAvisos = EstadoAvisos(),
+    val perfil: Perfil = Perfil(),
+    /** Do mais novo para o mais antigo, dos últimos 60 dias. */
+    val notas: List<Nota> = emptyList(),
+    val comidas: List<Comida> = emptyList(),
+    val aguas: List<Agua> = emptyList(),
+    val enviarCaderno: Boolean = false,
 )

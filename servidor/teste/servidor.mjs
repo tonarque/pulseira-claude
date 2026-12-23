@@ -97,7 +97,7 @@ try {
   const chamar = async (name, args) => { const x = (await mcp("tools/call", { name, arguments: args })).result; return x.isError ? x : JSON.parse(x.content[0].text); };
   assert.equal((await mcp("initialize", { protocolVersion: "2025-06-18" })).result.protocolVersion, "2025-06-18");
   assert.equal((await enviar("/mcp", { jsonrpc: "2.0", method: "notifications/initialized" }, novas.access_token)).status, 202);
-  assert.equal((await mcp("tools/list")).result.tools.length, 3);
+  assert.equal((await mcp("tools/list")).result.tools.length, 5);
   assert.equal((await mcp("nada")).error.code, -32601);
   ok("fala o protocolo do Claude");
 
@@ -112,10 +112,26 @@ try {
   assert.ok((await chamar("consultar_medidas", { tipo: "sono", de: "2026-02-30", ate: "2026-12-21" })).isError);
   ok("consulta no fuso certo, sem misturar origens");
 
+  const c = { perfil: { peso: 80 }, notas: [{ quando: t, tipo: "Treino", valor: "45 min", texto: "" }], comidas: [150, 76.5].map((kcal, i) => ({ quando: t + i, refeicao: "Jantar", nome: "Arroz", gramas: 100, kcal, proteina: 2.5, carbo: 28, gordura: 0.2, fibra: 1.6 })), aguas: [{ quando: t, ml: 200 }] };
+  assert.equal((await enviar("/api/caderno", c, novas.access_token)).status, 401);
+  assert.deepEqual(await chamar("perfil_saude"), { perfil: null });
+  assert.deepEqual(await (await enviar("/api/caderno", c, chave)).json(), { notas: 1, comidas: 2, aguas: 1 });
+  assert.equal((await enviar("/api/caderno", { ...c, aguas: [{ quando: t, ml: "x" }] }, chave)).status, 400);
+  assert.deepEqual((await chamar("perfil_saude")).perfil, { peso: 80 });
+  const d = await chamar("diario_e_comida", { de: "2026-12-21", ate: "2026-12-21" });
+  assert.equal(d.diario[0].quando, "2026-12-21T23:30");
+  assert.deepEqual(d.totais_por_dia, { "2026-12-21": { kcal: 226.5, proteina: 5, carbo: 56, gordura: 0.4, fibra: 3.2, agua_ml: 200 } });
+  assert.equal((await chamar("diario_e_comida", { de: "2026-12-22", ate: "2026-12-22" })).refeicoes.length, 0);
+  assert.equal((await enviar("/api/caderno", undefined, chave, "DELETE")).status, 200);
+  assert.deepEqual(await chamar("perfil_saude"), { perfil: null });
+  await enviar("/api/caderno", c, chave);
+  ok("perfil, diário e comida: grava, consulta, recusa inválido e apaga");
+
   await enviar("/api/dados", { apagados: ["b1"] }, chave);
   assert.ok(!(await chamar("situacao_dados")).tipos.some((x) => x.tipo === "batimentos"));
   assert.equal((await enviar("/api/dados", undefined, chave, "DELETE")).status, 200);
   assert.deepEqual(await chamar("situacao_dados"), { ultima_sincronizacao: null, tipos: [] });
+  assert.deepEqual(await chamar("perfil_saude"), { perfil: null });
   ok("apaga um registro e apaga tudo");
 
   const tentativas = await Promise.all(Array.from({ length: 12 }, () => enviar("/api/parear", { senha: "errada" })));

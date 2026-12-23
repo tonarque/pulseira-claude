@@ -52,13 +52,22 @@ class Vigia(private val contexto: Context) {
         val agora = Instant.now()
         val desde = agora - JANELA
         val noites = leitor.noites(LocalDate.now(), DIAS_DE_SONO, autorizadas)
+        val batimentos = leitor.batimentos(desde, agora, autorizadas)
+        val oxigenio = leitor.oxigenioEm(desde, agora, autorizadas)
+        // Treinos anotados no diario tambem explicam batimentos altos.
+        val treinos = Caderno(contexto).use { c -> c.notas(desde).filter { it.tipo.grupo == Grupo.ATIVIDADE } }
+        val ultima = (batimentos + oxigenio).maxOfOrNull { it.quando }
+        Avisos.pulseiraCalada(ultima, agora, ZoneId.systemDefault())?.let(::avisar)
         Avisos.avaliar(
-            batimentos = leitor.batimentos(desde, agora, autorizadas),
-            blocos = leitor.blocos(desde, agora, autorizadas),
-            oxigenio = leitor.oxigenioEm(desde, agora, autorizadas),
+            batimentos = batimentos,
+            blocos = leitor.blocos(desde, agora, autorizadas).map { b ->
+                if (treinos.any { it.inicio < b.inicio + Regras.BLOCO && it.fim > b.inicio }) b.copy(exercicio = true) else b
+            },
+            oxigenio = oxigenio,
             noites = noites,
             agora = agora,
             fuso = ZoneId.systemDefault(),
+            limites = GuardaPerfil(contexto).ler().limites,
         ).forEach(::avisar)
         dados.edit {
             putLong("verificado", agora.toEpochMilli())
@@ -75,7 +84,7 @@ class Vigia(private val contexto: Context) {
             putLong(chave, aviso.quando.toEpochMilli())
             putString("lista", JSONArray((listOf(aviso) + lista()).take(GUARDADOS).map(::json)).toString())
         }
-        // So interrompe a pessoa quando o caso pede medico.
+        // So interrompe a pessoa quando o caso pede medico ou quando os avisos pararam de funcionar.
         if (aviso.nivel != Nivel.ACOMPANHAR) notificar(alerta.assunto.hashCode(), aviso.titulo, aviso.texto)
     }
 

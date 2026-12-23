@@ -29,9 +29,9 @@ import io.github.tonarque.pulseira.Analise
 import io.github.tonarque.pulseira.Dia
 import io.github.tonarque.pulseira.DiaDetalhado
 import io.github.tonarque.pulseira.Estado
+import io.github.tonarque.pulseira.Limites
 import io.github.tonarque.pulseira.Metrica
 import io.github.tonarque.pulseira.R
-import io.github.tonarque.pulseira.Regras
 import io.github.tonarque.pulseira.Resumo
 import io.github.tonarque.pulseira.TipoEtapa
 import java.time.LocalDate
@@ -124,7 +124,7 @@ private fun UmDia(m: Metrica, dia: Dia, d: DiaDetalhado, meta: Int) {
             if (d.oxigenio.isEmpty()) return SemDados()
             Cartao {
                 Destaque("${Resumo.decimal(d.oxigenio.map { it.valor }.average())}%", "Média de ${d.oxigenio.size} leituras, a menor de ${Resumo.numero(d.oxigenio.minOf { it.valor })}%")
-                GraficoDoDia(d.oxigenio, inicio, Escala(minOf(88.0, d.oxigenio.minOf { it.valor } - 2), 100.0), m.cor, "Oxigênio ao longo do dia", { "${Resumo.numero(it)}%" }, pontos = true, referencia = Regras.OXIGENIO_BAIXO)
+                GraficoDoDia(d.oxigenio, inicio, Escala(minOf(88.0, d.oxigenio.minOf { it.valor } - 2), 100.0), m.cor, "Oxigênio ao longo do dia", { "${Resumo.numero(it)}%" }, pontos = true, referencia = Limites().oxigenio.toDouble())
             }
         }
         Metrica.SONO -> {
@@ -217,7 +217,7 @@ fun GraficoPeriodo(m: Metrica, dias: List<Dia>, fim: LocalDate, quantos: Int, me
         eixo = { if (m == Metrica.SONO) "${Math.round(it / 60)}h" else if (m == Metrica.OXIGENIO) "${Resumo.numero(it)}%" else Resumo.numero(it) },
         referencia = when (m) {
             Metrica.PASSOS -> meta.toDouble()
-            Metrica.OXIGENIO -> Regras.OXIGENIO_BAIXO
+            Metrica.OXIGENIO -> Limites().oxigenio.toDouble()
             else -> null
         },
     )

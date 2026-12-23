@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import io.github.tonarque.pulseira.tela.Acoes
@@ -56,6 +57,18 @@ class MainActivity : ComponentActivity() {
             enviar = central::enviar,
             desconectar = central::desconectar,
             relatorio = { quantos -> lifecycleScope.launch { central.relatorio(quantos)?.let { startActivity(Intent.createChooser(it, "Compartilhar relatório")) } } },
+            salvarPerfil = central::salvarPerfil,
+            anotar = central::anotar,
+            apagarNota = central::apagarNota,
+            comer = central::comer,
+            apagarComida = central::apagarComida,
+            beber = central::beber,
+            apagarAgua = central::apagarAgua,
+            buscarAlimento = central::buscarAlimento,
+            alimentos = central::alimentos,
+            enviarCaderno = central::enviarCaderno,
+            // Abre o telefone com o numero pronto. Quem liga e a pessoa.
+            ligar192 = { runCatching { startActivity(Intent(Intent.ACTION_DIAL, "tel:192".toUri())) } },
             privacidade = { startActivity(Intent(this, PrivacidadeActivity::class.java)) },
         )
         setContent { Tema { App(central.estado, acoes, semNotificacao) } }

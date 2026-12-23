@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import * as banco from "./banco.js";
+import * as caderno from "./caderno.js";
 import * as acesso from "./acesso.js";
 import { mcp } from "./mcp.js";
 import { json, pagina, lerJson, Falha } from "./http.js";
@@ -12,6 +13,7 @@ export class Cofre extends DurableObject {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     banco.criar(this.sql);
+    caderno.criar(this.sql);
   }
 
   async fetch(req) {
@@ -51,7 +53,21 @@ export class Cofre extends DurableObject {
         return json(this.ctx.storage.transactionSync(() => banco.gravar(sql, corpo)));
       }
       if (req.method === "DELETE") {
-        this.ctx.storage.transactionSync(() => banco.apagarTudo(sql));
+        this.ctx.storage.transactionSync(() => {
+          banco.apagarTudo(sql);
+          caderno.apagar(sql);
+        });
+        return json({ apagado: true });
+      }
+    }
+    if (url.pathname === "/api/caderno") {
+      await acesso.exigir(sql, req, env, "aparelho");
+      if (req.method === "POST") {
+        const corpo = await lerJson(req, MAX_CORPO);
+        return json(this.ctx.storage.transactionSync(() => caderno.gravar(sql, corpo)));
+      }
+      if (req.method === "DELETE") {
+        this.ctx.storage.transactionSync(() => caderno.apagar(sql));
         return json({ apagado: true });
       }
     }

@@ -28,4 +28,23 @@ class AvisosTest {
         assertEquals(listOf("alto_repetido" to Nivel.CONSULTA), avaliar(serie(3, 110.0) + serie(1, 110.0) + serie(0, 110.0)))
         assertEquals(listOf("oxigenio_repetido" to Nivel.CONSULTA), avaliar(oxigenio = serie(4, 91.0) + serie(3, 91.0) + serie(2, 91.0)))
     }
+
+    @Test fun treinoComoExercicioNaoAvisa() {
+        val treino = blocos.map { it.copy(exercicio = true) }
+        assertTrue(Avisos.avaliar(serie(0, 150.0), treino, emptyList(), emptyList(), agora, ZoneOffset.UTC).isEmpty())
+    }
+
+    @Test fun limiteDoMedicoVale() {
+        fun com(l: Limites) = Avisos.avaliar(emptyList(), blocos, serie(0, 90.0), emptyList(), agora, ZoneOffset.UTC, l).size
+        assertEquals(1, com(Limites()))
+        assertEquals(0, com(Limites(oxigenio = 88)))
+    }
+
+    @Test fun avisaQuandoAPulseiraPara() {
+        fun em(hora: String, ultima: String?) = Avisos.pulseiraCalada(ultima?.let(Instant::parse), Instant.parse(hora), ZoneOffset.UTC)
+        assertEquals("Sem dados da pulseira há 7 horas", em("2026-12-22T20:00:00Z", "2026-12-22T12:30:00Z")?.aviso?.titulo)
+        assertEquals(null, em("2026-12-22T20:00:00Z", "2026-12-22T15:00:00Z"))
+        assertEquals("de madrugada espera", null, em("2026-12-22T03:00:00Z", "2026-12-21T12:00:00Z"))
+        assertEquals("nunca teve dado", null, em("2026-12-22T20:00:00Z", null))
+    }
 }

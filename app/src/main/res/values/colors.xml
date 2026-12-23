@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="icone_fundo">#0F4C55</color>
+    <color name="widget_fundo">#FFFFFF</color>
+    <color name="widget_texto">#151B1D</color>
+    <color name="widget_apoio">#4F5B60</color>
+    <color name="widget_destaque">#0B6A62</color>
+    <color name="widget_sobre_destaque">#FFFFFF</color>
+    <color name="widget_trilho">#DFE6E7</color>
+    <color name="widget_coracao">#C63D37</color>
+    <color name="widget_oxigenio">#1F6FBF</color>
+    <color name="widget_sono">#6A4FC4</color>
 </resources>

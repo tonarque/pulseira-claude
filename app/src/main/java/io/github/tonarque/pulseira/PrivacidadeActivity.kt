@@ -21,6 +21,8 @@ import io.github.tonarque.pulseira.tela.Tema
 private val PRIVACIDADE = listOf(
     "O que o app lê" to "Os dados de saúde que você autorizar no Conexão Saúde. Ele não altera nada lá.",
     "Avisos e relatórios" to "São feitos no próprio celular. O app guarda os últimos 20 avisos. Desligar os avisos apaga essa lista. O PDF só sai do celular se você compartilhar.",
+    "Perfil, diário e comida" to "Ficam só neste celular. Se você ligar o envio em Ajustes, vão também para o seu servidor, com suas condições, remédios e sintomas. Desligar apaga do servidor.",
+    "Widgets" to "Mostram seus dados na tela inicial. Quem vê o celular desbloqueado vê os números.",
     "Seu servidor" to "Se você conectar um servidor, o app envia os dados para o endereço que você digitou, com criptografia, mais ou menos de hora em hora. O servidor é seu: ninguém ligado a este projeto recebe os dados.",
     "Claude" to "Quando você conecta esse servidor ao Claude, o que ele consultar também passa pela Anthropic.",
     "Pulseira" to "Se você liberar as notificações deste app no Mi Fitness, o texto dos avisos também aparece na pulseira.",

@@ -85,4 +85,5 @@ val Nivel.nome: String
         Nivel.HOJE -> "Procure atendimento hoje"
         Nivel.CONSULTA -> "Marque uma consulta"
         Nivel.ACOMPANHAR -> "Só para acompanhar"
+        Nivel.PULSEIRA -> "Pulseira sem enviar dados"
     }

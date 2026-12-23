@@ -7,7 +7,9 @@ import android.graphics.Color
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import io.github.tonarque.pulseira.*
 import java.io.File
@@ -69,6 +71,20 @@ class TelasTest {
                     passosPorHora = List(24) { h -> if (h in 9..17) listOf<Long>(143, 197, 1100, 1780, 875, 352, 40, 32, 10)[h - 9] else null },
                     sono = Sono(min(71), min(71 + etapas.sumOf { it.minutos }.toInt()), etapas),
                 ),
+                perfil = Perfil(1996, Sexo.MASCULINO, 175, 82.0, Rotina.LEVE, setOf(Condicao.PRESSAO), "losartana 50 mg", Objetivo.PERDER),
+                notas = listOf(
+                    Nota("1", TipoNota.TREINO, min(1020), 45), Nota("2", TipoNota.CAFE, min(900)), Nota("3", TipoNota.TONTURA, min(850), 2, "ao levantar"),
+                    Nota("4", TipoNota.CAMINHADA, min(-600), 30),
+                ),
+                comidas = (0..9).flatMap { d ->
+                    fun c(i: Int, n: String, cat: String, r: Refeicao, g: Int, k: Double, p: Double, f: Double) = Comida("$d-$i", n, cat, r, min(500 + i * 100 - d * 1440), g, Nutrientes(k, p, 20.0, 5.0, f), i)
+                    listOf(
+                        c(1, "Pão, trigo, francês", "Cereais e derivados", Refeicao.CAFE, 50, 150.0, 4.0, 1.2), c(2, "Banana, prata, crua", "Frutas e derivados", Refeicao.CAFE, 90, 88.0, 1.2, 1.8),
+                        c(3, "Arroz, tipo 1, cozido", "Cereais e derivados", Refeicao.ALMOCO, 150, 192.0, 3.8, 2.4), c(4, "Feijão, carioca, cozido", "Leguminosas e derivados", Refeicao.ALMOCO, 100, 76.0, 4.8, 8.5),
+                        c(5, "Frango, peito, sem pele, grelhado", "Carnes e derivados", Refeicao.JANTAR, 120, 191.0, 38.0, 0.0),
+                    )
+                },
+                aguas = List(4) { Agua("$it", min(600 + it * 60), 200) },
                 servidor = EstadoServidor("https://exemplo.workers.dev", true, min(1020).toEpochMilli()),
                 avisos = EstadoAvisos(true, min(1020).toEpochMilli(), 3, listOf(
                     Aviso(Nivel.HOJE, "Oxigênio em 90%: procure atendimento", "4 leituras seguidas em 92% ou menos. Ajuste a pulseira, fique parado e meça de novo. Se continuar, procure atendimento médico hoje.", Instant.now()),
@@ -77,8 +93,8 @@ class TelasTest {
             )
         }
 
-    private fun foto(nome: String, estado: Estado = this.estado, aba: Aba = Aba.HOJE, metrica: Metrica? = null, antes: () -> Unit = {}) {
-        regra.setContent { Tema { App(estado, Acoes(), abaInicial = aba, metricaInicial = metrica) } }
+    private fun foto(nome: String, estado: Estado = this.estado, aba: Aba = Aba.HOJE, metrica: Metrica? = null, extra: Extra? = null, antes: () -> Unit = {}) {
+        regra.setContent { Tema { App(estado, Acoes(), abaInicial = aba, metricaInicial = metrica, extraInicial = extra) } }
         regra.waitForIdle()
         antes()
         regra.waitForIdle()
@@ -101,7 +117,56 @@ class TelasTest {
     @Test fun passosNoMes() = foto("7-passos-mes", metrica = Metrica.PASSOS) { regra.onNodeWithText("Mês").performClick() }
     @Test fun relatorios() = foto("8-relatorios", aba = Aba.RELATORIOS)
     @Test fun avisos() = foto("9-avisos", aba = Aba.AVISOS)
-    @Test fun ajustes() = foto("a-ajustes", aba = Aba.AJUSTES)
+    @Test fun ajustes() = foto("a-ajustes", extra = Extra.AJUSTES)
+    @Test fun diario() = foto("g-diario", aba = Aba.DIARIO)
+    @Test fun comida() = foto("h-comida", aba = Aba.COMIDA)
+    @Test fun comidaFim() = foto("i-comida-plano", aba = Aba.COMIDA) { regra.onNodeWithText("Estimativas para adultos", substring = true).performScrollTo() }
+    @Test fun comidaSemCalorias() = foto("j-comida-sem-calorias", estado.copy(perfil = estado.perfil.copy(condicoes = setOf(Condicao.TRANSTORNO))), aba = Aba.COMIDA)
+    @Test fun perfil1() = peca("k-perfil-1") { TelaPerfil(Perfil(), hoje.year, {}, {}) }
+    @Test fun perfil2() = peca("k-perfil-2") { TelaPerfil(Perfil(), hoje.year, {}, {}, paginaInicial = 1) }
+    @Test fun perfil4() = peca("k-perfil-4") { TelaPerfil(estado.perfil.copy(limitesDoMedico = Limites()), hoje.year, {}, {}, paginaInicial = 3) }
+    @Test fun notaDeTreino() = peca("l-nota-treino") { FolhaNota(TipoNota.TREINO, hoje, hoje, {}) {} }
+    @Test fun notaUrgente() = peca("l-nota-urgente") { FolhaNota(TipoNota.DOR_NO_PEITO, hoje, hoje, {}) {} }
+    @Test fun porcao() = peca("l-porcao") { FolhaPorcao(Alimento(3, "Arroz, tipo 1, cozido", "Cereais e derivados", 128.0, 2.5, 28.1, 0.2, 1.6), false) {} }
+    @Test fun busca() = peca("l-busca") {
+        val tabela = File("src/main/assets/alimentos.tsv").useLines { Alimentos(it) }
+        TelaComida(estado, Acoes(buscarAlimento = { tabela.buscar(it) }), {}, buscaInicial = "feijao")
+    }
+
+    private fun peca(nome: String, conteudo: @androidx.compose.runtime.Composable () -> Unit) {
+        regra.setContent { Tema { androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) { conteudo() } } }
+        regra.waitForIdle()
+        val tela = regra.activity.window.decorView
+        regra.runOnUiThread { guardar(nome, tela.width, tela.height, tela::draw) }
+    }
+
+    /** Os widgets são layouts comuns, então dá para montar e desenhar aqui. */
+    @Test fun widgets() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        Vitrine(app).guardar(estado.dias.last(), estado.diaDeHoje!!)
+        GuardaPerfil(app).gravar(estado.perfil)
+        Caderno(app).use { c ->
+            val agora = Instant.now()
+            c.gravar(Comida("1", "Arroz", "Cereais e derivados", Refeicao.ALMOCO, agora, 150, Nutrientes(920.0, 30.0)))
+            c.gravar(Comida("2", "Banana", "Frutas e derivados", Refeicao.CAFE, agora, 120, Nutrientes(110.0)))
+            c.gravar(Agua("1", agora, 600))
+            c.gravar(Nota("1", TipoNota.CAFE, agora))
+            org.junit.Assert.assertEquals(listOf(120, 150), c.comidas(agora.minusSeconds(60)).map { it.gramas }.sorted())
+            org.junit.Assert.assertEquals(1, c.notas(agora.minusSeconds(60)).size)
+            c.apagarNota("1")
+            org.junit.Assert.assertEquals(0, c.notas(agora.minusSeconds(60)).size)
+        }
+        val densidade = app.resources.displayMetrics.density
+        regra.runOnUiThread {
+            listOf("m-widget-saude" to (WidgetSaude.vista(app) to 84), "m-widget-comida" to (WidgetComida.vista(app) to 150)).forEach { (nome, par) ->
+                val v = par.first.apply(regra.activity, android.widget.FrameLayout(regra.activity))
+                val (l, a) = (340 * densidade).toInt() to (par.second * densidade).toInt()
+                v.measure(android.view.View.MeasureSpec.makeMeasureSpec(l, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(a, android.view.View.MeasureSpec.EXACTLY))
+                v.layout(0, 0, l, a)
+                guardar(nome, l, a, v::draw)
+            }
+        }
+    }
     @Test @Config(qualifiers = "pt-rBR-w412dp-h915dp-notnight-xxhdpi") fun claro() = foto("b-hoje-claro", estado.copy(avisos = EstadoAvisos(true)))
 
     /** Um dia só de dados, como na primeira semana de uso. */
@@ -116,7 +181,7 @@ class TelasTest {
     }
 
     @Test fun relatorioParaOMedico() {
-        Relatorio(estado.dias, estado.avisos.lista, hoje, 30).desenhar(FolhasImagem("e-pdf"))
+        Relatorio(estado.dias, estado.avisos.lista, hoje, 30, estado.perfil, estado.notas, estado.comidas).desenhar(FolhasImagem("e-pdf"))
         Relatorio(emptyList(), emptyList(), hoje, 7).desenhar(FolhasImagem("f-pdf-vazio"))
     }
 }

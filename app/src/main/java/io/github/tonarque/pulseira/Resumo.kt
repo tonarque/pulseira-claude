@@ -26,7 +26,11 @@ object Resumo {
 
     fun numero(v: Double): String = String.format(ptBr, "%,.0f", v)
 
+    fun decimalFixo(v: Double, casas: Int): String = String.format(ptBr, "%.${casas}f", v)
+
     fun decimal(v: Double): String = String.format(ptBr, "%.1f", v)
+
+    fun tempo(minutos: Int): String = if (minutos < 60) "$minutos min" else if (minutos % 60 == 0) "${minutos / 60} h" else "${minutos / 60} h ${minutos % 60} min"
 
     fun duracao(minutos: Long): String = "${minutos / 60}h%02d".format(minutos % 60)
 

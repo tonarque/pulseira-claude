@@ -66,8 +66,11 @@ data class Escala(val piso: Double, val teto: Double) {
 }
 
 @Composable
-fun Anel(fracao: Float, cor: Color, espessura: Dp, modifier: Modifier = Modifier, conteudo: @Composable () -> Unit) {
-    val avanco = entrada(fracao, 1200) * fracao.coerceIn(0f, 1f)
+fun Anel(fracao: Float, cor: Color, espessura: Dp, modifier: Modifier = Modifier, animar: Boolean = true, conteudo: @Composable () -> Unit) {
+    // Sai do valor anterior, e nao do zero, quando a pessoa acrescenta algo.
+    val atual = remember { Animatable(0f) }
+    LaunchedEffect(fracao) { atual.animateTo(fracao.coerceIn(0f, 1f), tween(1100, easing = FastOutSlowInEasing)) }
+    val avanco = if (animar) atual.value else fracao.coerceIn(0f, 1f)
     val trilho = MaterialTheme.colorScheme.surfaceContainerHighest
     Box(modifier, Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
